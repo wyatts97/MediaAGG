@@ -1,3 +1,4 @@
+import html
 import re
 from datetime import datetime, timezone
 
@@ -88,7 +89,7 @@ class YouTubeSource:
                 RawItem(
                     source_id=vid,
                     url=f"https://www.youtube.com/watch?v={vid}",
-                    title=sn["title"],
+                    title=html.unescape(sn["title"]),
                     author=sn.get("channelTitle", ""),
                     published_at=_parse_time(sn["publishedAt"]),
                     media_type="video",

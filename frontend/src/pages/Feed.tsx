@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { archiveItem, hideItem, listItems, markSeen, type Item } from "../api";
+import { archiveItem, getArchiveStatus, hideItem, listItems, markSeen, type Item } from "../api";
 import { ItemCard } from "../components/ItemCard";
 import { Masonry } from "../components/Masonry";
 
@@ -80,6 +80,30 @@ export function Feed({ source, keywordId, q, hideSeen, onPlay, onCountsChanged }
     set("queued");
     archiveItem(id).catch(() => set("none"));
   }, []);
+
+  // Follow in-progress downloads so cards flip to ARCHIVED (or failed) without a reload.
+  const pendingIds = items
+    .filter((i) => i.archive_status === "queued" || i.archive_status === "downloading")
+    .map((i) => i.id)
+    .join(",");
+  useEffect(() => {
+    if (!pendingIds) return;
+    const ids = pendingIds.split(",").map(Number);
+    const timer = setInterval(() => {
+      getArchiveStatus(ids)
+        .then((rows) => {
+          const byId = new Map(rows.map((r) => [r.id, r]));
+          setItems((prev) => prev.map((i) => {
+            const r = byId.get(i.id);
+            return r && r.archive_status !== i.archive_status
+              ? { ...i, archive_status: r.archive_status, archive_error: r.archive_error, media_url: r.media_url }
+              : i;
+          }));
+        })
+        .catch(() => {});
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [pendingIds]);
 
   return (
     <div className="p-3.5">

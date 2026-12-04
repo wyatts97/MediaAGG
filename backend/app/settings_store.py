@@ -66,6 +66,8 @@ def set(session: Session, key: str, value: Any) -> None:  # noqa: A001
         )
     if key == "archive.when_full" and value not in _WHEN_FULL:
         raise ValueError(f"archive.when_full must be one of {sorted(_WHEN_FULL)}")
+    if type(value) is int and value < 1:
+        raise ValueError(f"{key} must be at least 1")
     payload = json.dumps(value)
     row = session.get(Setting, key)
     if row is None:

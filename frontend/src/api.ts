@@ -109,6 +109,9 @@ export function listItems(p: ListItemsParams = {}) {
 export const markSeen = (id: number) => request<void>("POST", `/api/items/${id}/seen`);
 export const hideItem = (id: number) => request<void>("POST", `/api/items/${id}/hide`);
 export const archiveItem = (id: number) => request<void>("POST", `/api/items/${id}/archive`);
+export interface ArchiveStatus { id: number; archive_status: string; archive_error: string | null; media_url: string | null }
+export const getArchiveStatus = (ids: number[]) =>
+  request<ArchiveStatus[]>("GET", `/api/items/archive-status?ids=${ids.join(",")}`);
 
 export const listKeywords = () => request<Keyword[]>("GET", "/api/keywords");
 export const addKeyword = (text: string) => request<Keyword>("POST", "/api/keywords", { text });

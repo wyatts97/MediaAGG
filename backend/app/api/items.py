@@ -123,6 +123,34 @@ def list_items(
     return ItemsPage(items=items, next_cursor=next_cursor)
 
 
+class ArchiveStatusOut(BaseModel):
+    id: int
+    archive_status: str
+    archive_error: str | None
+    media_url: str | None
+
+
+@router.get("/items/archive-status", response_model=list[ArchiveStatusOut])
+def archive_status(ids: str = Query(""), session: Session = Depends(get_session)):
+    """Current archive state for a few items, so the UI can follow downloads."""
+    try:
+        wanted = [int(x) for x in ids.split(",") if x.strip()][:100]
+    except ValueError:
+        raise HTTPException(status_code=400, detail="ids must be comma-separated integers")
+    if not wanted:
+        return []
+    rows = session.scalars(select(Item).where(Item.id.in_(wanted))).all()
+    return [
+        ArchiveStatusOut(
+            id=i.id,
+            archive_status=i.archive_status,
+            archive_error=i.archive_error,
+            media_url=f"/media/{i.id}" if i.archive_status == "done" else None,
+        )
+        for i in rows
+    ]
+
+
 def _get_item(session: Session, item_id: int) -> Item:
     item = session.get(Item, item_id)
     if item is None:
