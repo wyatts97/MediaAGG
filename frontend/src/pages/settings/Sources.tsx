@@ -22,7 +22,10 @@ const CREDS: Record<string, CredField[]> = {
     { key: "bluesky.handle", label: "Bluesky handle", secret: false },
     { key: "bluesky.app_password", label: "Bluesky app password", secret: true },
   ],
-  tiktok: [{ key: "tiktok.ms_token", label: "TikTok ms_token (optional)", secret: true }],
+  tiktok: [
+    { key: "tiktok.cookies", label: "TikTok cookies from a logged-in browser (needs sessionid; a Cookie header or JSON export)", secret: true },
+    { key: "tiktok.ms_token", label: "TikTok ms_token (optional if cookies include msToken)", secret: true },
+  ],
   x: [],
 };
 

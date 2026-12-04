@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 from datetime import datetime, timezone
 from typing import Any, Callable
@@ -11,6 +12,8 @@ CAPTURE_PATHS = ("/api/search/item/full/", "/api/search/general/full/")
 FALLBACK_AFTER_EMPTY = 2
 HASHTAG_COUNT = 30
 BLOCKED_MSG = "tiktok search API not reached (likely blocked)"
+LOGIN_MSG = ("TikTok asked for a login before showing search results; "
+             "paste your browser's TikTok cookies (must include sessionid) in Settings")
 
 
 def _env_headless() -> bool:
@@ -33,6 +36,28 @@ def extract_items(payload: Any) -> list[dict]:
         if isinstance(item, dict):
             items.append(item)
     return items
+
+
+def parse_cookies(raw: str) -> list[dict]:
+    """Browser cookies for .tiktok.com from either a `Cookie:` header string
+    (`a=1; b=2`) or a JSON export (list of {name, value, ...}) from a cookie extension."""
+    raw = (raw or "").strip()
+    if not raw:
+        return []
+    pairs: list[tuple[str, str]] = []
+    if raw.startswith("["):
+        try:
+            for c in json.loads(raw):
+                if isinstance(c, dict) and c.get("name") and c.get("value") is not None:
+                    pairs.append((str(c["name"]), str(c["value"])))
+        except ValueError:
+            pairs = []
+    else:
+        for part in raw.removeprefix("Cookie:").split(";"):
+            name, sep, value = part.strip().partition("=")
+            if sep and name:
+                pairs.append((name.strip(), value.strip()))
+    return [{"name": n, "value": v, "domain": ".tiktok.com", "path": "/"} for n, v in pairs]
 
 
 def _int(value: Any) -> int | None:
@@ -74,8 +99,15 @@ class TikTokSource:
         chrome_channel: str = "chrome",
         headless: bool | None = None,
         playwright_factory: Callable[[], Any] = _default_playwright,
+        cookies: str = "",
     ):
         self.ms_token = ms_token
+        self.cookies = parse_cookies(cookies)
+        if self.ms_token and not any(c["name"] == "msToken" for c in self.cookies):
+            self.cookies.append({"name": "msToken", "value": self.ms_token,
+                                 "domain": ".tiktok.com", "path": "/"})
+        if not self.ms_token:
+            self.ms_token = next((c["value"] for c in self.cookies if c["name"] == "msToken"), "")
         self.chrome_channel = chrome_channel
         # TIKTOK_HEADLESS=0 runs headed (e.g. under Xvfb in the worker container)
         self.headless = _env_headless() if headless is None else headless
@@ -112,11 +144,8 @@ class TikTokSource:
                 channel=self.chrome_channel, headless=self.headless)
             try:
                 context = await browser.new_context()
-                if self.ms_token:
-                    await context.add_cookies([{
-                        "name": "msToken", "value": self.ms_token,
-                        "domain": ".tiktok.com", "path": "/",
-                    }])
+                if self.cookies:
+                    await context.add_cookies(self.cookies)
                 page = await context.new_page()
                 page.on("response", on_response)
                 await page.goto(SEARCH_URL.format(q=quote(query)),
@@ -127,11 +156,25 @@ class TikTokSource:
                     pass  # checked below: no payload means blocked
                 await page.wait_for_timeout(1500)
                 await asyncio.gather(*pending, return_exceptions=True)
+                login_wall = False
+                if not payloads:
+                    try:
+                        login_wall = "/login" in page.url or await page.locator(
+                            "[data-e2e='login-modal'], #loginContainer").count() > 0
+                    except Exception:
+                        pass
             finally:
                 await browser.close()
 
         if not payloads:
-            raise SourceError(BLOCKED_MSG)
+            logged_in = any(c["name"] == "sessionid" for c in self.cookies)
+            if login_wall:
+                raise SourceError(
+                    "TikTok showed a login wall even with your cookies; they may have "
+                    "expired, copy them again" if logged_in else LOGIN_MSG)
+            raise SourceError(BLOCKED_MSG if logged_in else
+                              f"{BLOCKED_MSG}; adding cookies from a logged-in browser "
+                              "(with sessionid) in Settings usually fixes this")
         seen: set[str] = set()
         items = []
         for payload in payloads:
@@ -149,7 +192,10 @@ class TikTokSource:
         async def chrome_context(pw: Any) -> Any:
             browser = await pw.chromium.launch(
                 channel=self.chrome_channel, headless=self.headless)
-            return await browser.new_context()
+            context = await browser.new_context()
+            if self.cookies:
+                await context.add_cookies(self.cookies)
+            return context
 
         async with TikTokApi() as api:
             await api.create_sessions(
@@ -170,7 +216,11 @@ class TikTokSource:
         try:
             raw = await self._search_tiktokapi(tokens[0].lstrip("#"))
         except Exception as e:
-            raise SourceError(f"tiktok fallback failed: {type(e).__name__}") from e
+            # Lead with the browser search's reason: it is usually the actionable one.
+            first = f"{cause}; " if cause is not None else ""
+            raise SourceError(
+                f"{first}hashtag fallback also failed ({type(e).__name__}: TikTok "
+                "returned nothing, usually bot detection or an expired token)") from e
         self.using_fallback = True
         return raw
 

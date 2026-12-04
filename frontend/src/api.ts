@@ -92,6 +92,7 @@ export interface ListItemsParams {
   keyword_id?: number | null;
   q?: string;
   unseen?: boolean;
+  archived?: boolean;
   cursor?: string | null;
   limit?: number;
 }
@@ -101,6 +102,7 @@ export function listItems(p: ListItemsParams = {}) {
   if (p.keyword_id != null) qs.set("keyword_id", String(p.keyword_id));
   if (p.q && p.q.trim()) qs.set("q", p.q.trim());
   if (p.unseen) qs.set("unseen", "1");
+  if (p.archived) qs.set("archived", "1");
   if (p.cursor) qs.set("cursor", p.cursor);
   if (p.limit) qs.set("limit", String(p.limit));
   const s = qs.toString();

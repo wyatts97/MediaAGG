@@ -32,6 +32,7 @@ DEFAULTS: dict[str, Any] = {
     "bluesky.handle": "",
     "bluesky.app_password": "",
     "tiktok.ms_token": "",
+    "tiktok.cookies": "",
     "auth.password_hash": "",
 }
 
@@ -40,6 +41,7 @@ SECRET_KEYS = {
     "reddit.client_secret",
     "bluesky.app_password",
     "tiktok.ms_token",
+    "tiktok.cookies",
 }
 
 _WHEN_FULL = {"stop", "delete_oldest"}

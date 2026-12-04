@@ -43,7 +43,7 @@ def build_sources(session: Session, data_dir: Path, http: httpx.AsyncClient) -> 
     yt_key = s("youtube.api_key")
     r_id, r_secret = s("reddit.client_id"), s("reddit.client_secret")
     bs_handle, bs_pw = s("bluesky.handle"), s("bluesky.app_password")
-    ms_token = s("tiktok.ms_token")
+    ms_token, tt_cookies = s("tiktok.ms_token"), s("tiktok.cookies")
     pool_path = Path(data_dir) / X_POOL_FILE
 
     return {
@@ -53,6 +53,7 @@ def build_sources(session: Session, data_dir: Path, http: httpx.AsyncClient) -> 
             "reddit", (r_id, r_secret, http), lambda: RedditSource(r_id, r_secret, http)),
         "bluesky": _get_or_build(
             "bluesky", (bs_handle, bs_pw), lambda: BlueskySource(bs_handle, bs_pw)),
-        "tiktok": _get_or_build("tiktok", (ms_token,), lambda: TikTokSource(ms_token)),
+        "tiktok": _get_or_build(
+            "tiktok", (ms_token, tt_cookies), lambda: TikTokSource(ms_token, cookies=tt_cookies)),
         "x": _get_or_build("x", (str(pool_path),), lambda: XSource(pool_path)),
     }

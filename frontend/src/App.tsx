@@ -6,6 +6,7 @@ import {
 import { Player } from "./components/Player";
 import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
+import { Archive } from "./pages/Archive";
 import { Feed } from "./pages/Feed";
 import { Login } from "./pages/Login";
 import { Settings } from "./pages/Settings";
@@ -79,7 +80,8 @@ function Shell({ route, authed, onAuthed }: { route: string; authed: boolean | n
 
   // Re-read settings when returning to the feed so `feed.hide_seen` changes apply.
   // On failure fall back to defaults (hide_seen off) so the feed still renders.
-  const onFeedRoute = !route.startsWith("settings");
+  const onArchiveRoute = route.startsWith("archive");
+  const onFeedRoute = !route.startsWith("settings") && !onArchiveRoute;
   useEffect(() => {
     if (onFeedRoute) getSettings().then(setSettings).catch(() => setSettings({}));
   }, [onFeedRoute]);
@@ -126,7 +128,9 @@ function Shell({ route, authed, onAuthed }: { route: string; authed: boolean | n
           />
         )}
         <main className="min-w-0 flex-1 overflow-y-auto">
-          {!onFeedRoute ? (
+          {onArchiveRoute ? (
+            <Archive q={q} onPlay={setPlaying} />
+          ) : !onFeedRoute ? (
             <Settings />
           ) : (
             settings !== null && (

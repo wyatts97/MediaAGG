@@ -71,11 +71,16 @@ def list_items(
     keyword_id: int | None = None,
     q: str | None = None,
     unseen: bool = False,
+    archived: bool = False,
     cursor: str | None = None,
     limit: int = Query(40, ge=1, le=100),
     session: Session = Depends(get_session),
 ):
-    stmt = select(Item).where(Item.hidden.is_(False))
+    if archived:
+        # The Archive page lists every saved file, including items hidden from the feed.
+        stmt = select(Item).where(Item.archive_status == "done")
+    else:
+        stmt = select(Item).where(Item.hidden.is_(False))
     if source:
         stmt = stmt.where(Item.source == source)
     if keyword_id is not None:

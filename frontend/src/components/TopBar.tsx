@@ -38,6 +38,9 @@ export function TopBar({ q, onSearch, onMenu }: Props) {
         aria-label="Search saved items"
         className="min-w-0 flex-1 rounded-md border border-line bg-bg px-3 py-1.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
       />
+      <a href="#/archive" className="whitespace-nowrap text-sm text-muted hover:text-ink">
+        <span aria-hidden>⤓</span> <span className="hidden sm:inline">Archive</span>
+      </a>
       <a href="#/settings" className="whitespace-nowrap text-sm text-muted hover:text-ink">
         <span aria-hidden>⚙</span> <span className="hidden sm:inline">Settings</span>
       </a>

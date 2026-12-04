@@ -15,6 +15,7 @@ router = APIRouter(dependencies=[Depends(require_auth)])
 @router.get("/media/{item_id}")
 def get_media(
     item_id: int,
+    download: bool = False,
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ):
@@ -26,4 +27,7 @@ def get_media(
         raise HTTPException(status_code=403, detail="Forbidden")
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Not found")
+    if download:
+        # Saves to disk under the archive's own name, e.g. "20261204 - Title [id].mp4".
+        return FileResponse(path, filename=path.name, content_disposition_type="attachment")
     return FileResponse(path)
