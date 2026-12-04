@@ -15,8 +15,8 @@ const LABELS: Record<string, string> = {
 const CREDS: Record<string, CredField[]> = {
   youtube: [{ key: "youtube.api_key", label: "YouTube API key", secret: true }],
   reddit: [
-    { key: "reddit.client_id", label: "Reddit client ID", secret: false },
-    { key: "reddit.client_secret", label: "Reddit client secret", secret: true },
+    { key: "reddit.client_id", label: "Reddit client ID (optional: blank uses the public endpoint; see README for getting one)", secret: false },
+    { key: "reddit.client_secret", label: "Reddit client secret (optional)", secret: true },
   ],
   bluesky: [
     { key: "bluesky.handle", label: "Bluesky handle", secret: false },

@@ -51,7 +51,7 @@ async def test_reddit_public_when_no_creds():
     p = req.url.params
     assert (p["q"], p["sort"], p["t"], p["limit"], p["type"]) == (
         "cats", "new", "day", "50", "link")
-    assert req.headers["user-agent"] == "media-aggregator/0.1"
+    assert req.headers["user-agent"].startswith("linux:self-hosted-media-aggregator:")
 
 
 @respx.mock

@@ -9,7 +9,8 @@ from app.sources.base import RawItem, SourceError
 TOKEN_URL = "https://www.reddit.com/api/v1/access_token"
 OAUTH_SEARCH = "https://oauth.reddit.com/search"
 PUBLIC_SEARCH = "https://www.reddit.com/search.json"
-USER_AGENT = "media-aggregator/0.1"
+# Reddit asks for "<platform>:<app id>:<version>"; generic agents get blocked more often.
+USER_AGENT = "linux:self-hosted-media-aggregator:0.2 (personal keyword monitor)"
 VIDEO_DOMAINS = {"v.redd.it", "youtube.com", "youtu.be"}
 
 

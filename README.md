@@ -53,12 +53,16 @@ Add more than one burner account to spread load and survive rate limits.
 
 Use a **throwaway** TikTok account.
 
-1. Log in to tiktok.com in a browser and open DevTools > Application > Cookies > `https://www.tiktok.com`.
-2. Copy the value of `msToken`.
-3. Paste it into Settings > TikTok.
+TikTok search generally needs a logged-in session (the `sessionid` cookie), not just an msToken:
 
-The worker drives real Chrome under Xvfb (`TIKTOK_HEADLESS=0`). msTokens expire; refresh it when
-the TikTok source turns red.
+1. Log in to tiktok.com in a browser (a throwaway account is safest).
+2. Copy all tiktok.com cookies, either as the `Cookie:` request header from DevTools > Network on
+   any tiktok.com request, or as a JSON export from a cookie-editor extension.
+3. Paste them into Settings > TikTok > "TikTok cookies", save, and press **Test TikTok**.
+
+The separate msToken field is only needed if your cookies don't include `msToken`. The worker
+drives real Chrome under Xvfb (`TIKTOK_HEADLESS=0`). Cookies expire; copy them again when the
+TikTok source turns red.
 
 ### Cookies for archiving (optional)
 
@@ -66,11 +70,38 @@ For age-gated or login-only videos, export a Netscape-format cookie file from a 
 account (for example with a "cookies.txt" browser extension) and save it as
 `data/cookies/<source>.txt` (e.g. `data/cookies/youtube.txt`, `data/cookies/tiktok.txt`).
 
-### Reddit / Bluesky
+### Reddit
 
-Reddit works without credentials via the public endpoint (rate limited); for reliability create a
-"script" app at https://www.reddit.com/prefs/apps and enter the client id and secret in Settings.
-Bluesky needs your handle and an App Password (Bluesky Settings > App Passwords).
+Reddit credentials are **optional**. With the client id and secret left blank, the worker uses
+Reddit's public search endpoint (`www.reddit.com/search.json`). That needs no account, but Reddit
+rate limits it and refuses it from some networks (you'll see `reddit http 403` or `429`). Use the
+**Test Reddit** button in Settings to see whether it works from your server before trying anything
+else.
+
+If the public endpoint is refused, you need Data API credentials. Reddit changed how new
+developers get them in late 2025:
+
+- **developers.reddit.com is not where you get API keys for this app.** It is Reddit's Developer
+  Platform ("Devvit"), for apps that run *inside* Reddit (custom posts, mod tools) on Reddit's
+  servers. It does not give out a client id and secret for an outside server like this one.
+- **Getting a client id and secret now needs Reddit's approval.** Under Reddit's Responsible
+  Builder Policy, new Data API access is requested and approved by Reddit rather than created
+  instantly. Start at https://www.reddit.com/prefs/apps. If it no longer lets you create an app,
+  follow its link (or the Reddit Help Center's "Data API" articles) to the access request form.
+  Describe the use honestly: a personal, non-commercial, self-hosted tool that runs read-only
+  keyword searches every few minutes and stores nothing beyond post links and titles. Approval
+  isn't guaranteed and can take a while.
+- **Once approved**, create an app of type **script**. Any redirect URI works, e.g.
+  `http://localhost:8080`, because this app only uses the app-only `client_credentials` flow. The
+  client id is the short string under the app name, and the secret is labelled `secret`. Enter both
+  in Settings > Reddit, save, and press **Test Reddit**.
+
+If you already have an older Reddit app, its client id and secret should still work: paste them in.
+
+### Bluesky
+
+Bluesky needs your handle and an App Password (Bluesky Settings > Privacy and security >
+App passwords). Only video posts are collected; text posts, photo posts and replies are skipped.
 
 ## Updating scrapers
 
@@ -91,8 +122,9 @@ best-effort: it warns (but does not fail) if the network or Reddit rate limits y
 
 ## Known limitations
 
-- **TikTok** search is frequently blocked without a valid msToken; the source then shows red in
-  the UI. Expect intermittent gaps even with a token.
+- **TikTok** search is frequently blocked without logged-in cookies; the source then shows red in
+  the UI. Expect intermittent gaps even with them.
+- **Reddit** without credentials depends on Reddit tolerating the public endpoint from your IP.
 - **X** needs burner accounts with cookies; accounts get rate limited or suspended.
 - amd64 only (Google Chrome has no arm64 Linux build).
 - Single-user: one shared password, no per-user accounts.
