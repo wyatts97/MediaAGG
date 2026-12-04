@@ -50,6 +50,9 @@ automated use can get the account suspended.
 
 Add more than one burner account to spread load and survive rate limits.
 
+Only original posts with a video are collected (no text or photo posts, replies or retweets), and
+they play directly in the web UI from X's video file.
+
 ### TikTok msToken
 
 Use a **throwaway** TikTok account.

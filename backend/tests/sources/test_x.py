@@ -20,8 +20,18 @@ def tweet(id_, user, text, date, media=...):
     return t
 
 
-def video(thumb, w, h, millis):
-    return SimpleNamespace(thumbnailUrl=thumb, width=w, height=h, duration=millis)
+def video(thumb, w, h, millis, variants=()):
+    return SimpleNamespace(thumbnailUrl=thumb, width=w, height=h, duration=millis,
+                           variants=list(variants))
+
+
+def variant(url, bitrate, ctype="video/mp4"):
+    return SimpleNamespace(url=url, bitrate=bitrate, contentType=ctype)
+
+
+def with_video(t):
+    t.media = SimpleNamespace(videos=[video(None, 1, 1, None)], photos=[])
+    return t
 
 
 def photo(url, w, h):
@@ -52,37 +62,44 @@ async def test_x_inactive_only_needs_setup(tmp_path):
         await XSource(pool).search("rockets", None)
 
 
-async def test_x_maps_media(tmp_path):
+async def test_x_keeps_only_original_video_posts(tmp_path):
     pool = tmp_path / "x_accounts.db"
     await x_accounts.add(pool, "alice", COOKIES)
     src = XSource(pool)
     when = datetime(2026, 12, 3, 12, 0, tzinfo=timezone.utc)
     calls = []
+    reply = with_video(tweet("104", "r", "reply with video", when))
+    reply.inReplyToTweetId = 1
+    retweet = with_video(tweet("105", "rt", "RT", when))
+    retweet.retweetedTweet = SimpleNamespace()
     stub_search(src, [
         tweet("101", "vid_user", "watch this", when, SimpleNamespace(
-            videos=[video("https://pbs.twimg.com/v.jpg", 1280, 720, 30500)],
+            videos=[video("https://pbs.twimg.com/v.jpg", 1280, 720, 30500, [
+                variant("https://video.twimg.com/low.mp4", 256000),
+                variant("https://video.twimg.com/pl.m3u8", 0, "application/x-mpegURL"),
+                variant("https://video.twimg.com/high.mp4", 2176000),
+            ])],
             photos=[photo("https://pbs.twimg.com/p0.jpg", 1, 1)], animated=[])),
         tweet("102", "pic_user", "look", when, SimpleNamespace(
             videos=[], photos=[photo("https://pbs.twimg.com/p.jpg", 800, 600)])),
         tweet("103", "txt_user", "just words", when),  # no media attribute at all
+        reply, retweet,
     ], calls)
 
     items = await src.search("rocket launch", datetime(2026, 12, 1, 8, tzinfo=timezone.utc))
 
-    assert calls == [("rocket launch since:2026-12-01", 50, {"product": "Latest"})]
-    assert [i.media_type for i in items] == ["video", "image", "text"]
-    v, p, t = items
+    assert calls == [("rocket launch filter:videos -filter:replies -filter:retweets "
+                      "since:2026-12-01", 50, {"product": "Latest"})]
+    (v,) = items
+    assert v.media_type == "video"
     assert v.source_id == "101"
     assert v.url == "https://x.com/vid_user/status/101"
     assert v.author == "vid_user"
     assert v.title == "watch this"
     assert v.published_at == when
     assert v.thumbnail_url == "https://pbs.twimg.com/v.jpg"
+    assert v.embed_url == "https://video.twimg.com/high.mp4"  # best MP4, playable in the UI
     assert (v.width, v.height, v.duration_s) == (1280, 720, 30)
-    assert p.thumbnail_url == "https://pbs.twimg.com/p.jpg"
-    assert (p.width, p.height, p.duration_s) == (800, 600, None)
-    assert t.url == "https://x.com/txt_user/status/103"
-    assert t.thumbnail_url is None
 
 
 async def test_x_filters_since_locally_and_makes_dates_aware(tmp_path):
@@ -91,8 +108,8 @@ async def test_x_filters_since_locally_and_makes_dates_aware(tmp_path):
     src = XSource(pool)
     calls = []
     stub_search(src, [
-        tweet("1", "u", "new", datetime(2026, 12, 3, 12)),  # naive -> UTC
-        tweet("2", "u", "old", datetime(2026, 11, 30, tzinfo=timezone.utc)),
+        with_video(tweet("1", "u", "new", datetime(2026, 12, 3, 12))),  # naive -> UTC
+        with_video(tweet("2", "u", "old", datetime(2026, 11, 30, tzinfo=timezone.utc))),
     ], calls)
     items = await src.search("q", datetime(2026, 12, 1, tzinfo=timezone.utc))
     assert [i.source_id for i in items] == ["1"]
@@ -106,7 +123,7 @@ async def test_x_no_since_omits_filter(tmp_path):
     calls = []
     stub_search(src, [], calls)
     await src.search("rockets", None)
-    assert calls[0][0] == "rockets"
+    assert calls[0][0] == "rockets filter:videos -filter:replies -filter:retweets"
 
 
 async def test_x_search_error_is_source_error(tmp_path):

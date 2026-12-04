@@ -17,3 +17,12 @@ test("Player falls back to embed iframe", () => {
   expect(container.querySelector("video")).toBeNull();
   expect(container.querySelector("iframe")!.getAttribute("src")).toBe("https://www.youtube.com/embed/abc");
 });
+
+test("Player plays a direct MP4 embed (X) in <video>", () => {
+  const { container } = render(
+    <Player item={makeItem({ source: "x", embed_url: "https://video.twimg.com/ext_tw_video/1/pu/vid/720x1280/a.mp4?tag=12" })}
+      onClose={() => {}} />,
+  );
+  expect(container.querySelector("iframe")).toBeNull();
+  expect(container.querySelector("video")!.getAttribute("src")).toContain("video.twimg.com");
+});

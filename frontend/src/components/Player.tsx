@@ -1,6 +1,17 @@
 import { useEffect } from "react";
 import type { Item } from "../api";
 
+/** A plain video file (e.g. X's video.twimg.com MP4s) plays in <video>, not an iframe. */
+export function isDirectVideo(url: string | null): boolean {
+  if (!url) return false;
+  try {
+    const u = new URL(url, window.location.href);
+    return u.hostname === "video.twimg.com" || /\.(mp4|webm|mov|m4v)$/i.test(u.pathname);
+  } catch {
+    return false;
+  }
+}
+
 export function Player({ item, onClose }: { item: Item; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -26,8 +37,10 @@ export function Player({ item, onClose }: { item: Item; onClose: () => void }) {
         style={{ aspectRatio: vertical ? "9 / 16" : "16 / 9", maxHeight: "90vh" }}
         onClick={(e) => e.stopPropagation()}
       >
-        {item.media_url ? (
-          <video src={item.media_url} controls autoPlay className="h-full w-full" />
+        {item.media_url || isDirectVideo(item.embed_url) ? (
+          <video src={item.media_url ?? item.embed_url!} controls autoPlay playsInline
+            poster={item.media_url ? undefined : item.thumbnail_url ?? undefined}
+            className="h-full w-full bg-black" />
         ) : (
           <iframe
             src={item.embed_url!}
