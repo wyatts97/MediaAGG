@@ -8,7 +8,7 @@ import {
   BurnerWarning, FlashMsg, MASK, Section, btnCls, errText, inputCls, useSave, type Flash,
 } from "./common";
 
-interface CredField { key: string; label: string; secret: boolean }
+interface CredField { key: string; label: string; secret: boolean; multiline?: boolean }
 const LABELS: Record<string, string> = {
   youtube: "YouTube", reddit: "Reddit", bluesky: "Bluesky", tiktok: "TikTok", x: "X",
 };
@@ -23,7 +23,7 @@ const CREDS: Record<string, CredField[]> = {
     { key: "bluesky.app_password", label: "Bluesky app password", secret: true },
   ],
   tiktok: [
-    { key: "tiktok.cookies", label: "TikTok cookies from a logged-in browser (needs sessionid; a Cookie header or JSON export)", secret: true },
+    { key: "tiktok.cookies", label: "TikTok cookies from a logged-in browser: paste a whole cookies.txt, a Cookie header, or a JSON export (needs sessionid)", secret: true, multiline: true },
     { key: "tiktok.ms_token", label: "TikTok ms_token (optional if cookies include msToken)", secret: true },
   ],
   x: [],
@@ -106,11 +106,19 @@ function SourceCard({ name, info, settings, onSaved, children }: {
       {fields.map((f) => (
         <div key={f.key} className="mb-2">
           <label htmlFor={f.key} className="mb-1 block text-xs text-muted">{f.label}</label>
-          <input id={f.key} aria-label={f.label}
-            type={f.secret ? "password" : "text"} autoComplete="off"
-            placeholder={f.secret && settings[f.key] === MASK ? MASK : ""}
-            value={drafts[f.key]} onChange={(e) => setDrafts((d) => ({ ...d, [f.key]: e.target.value }))}
-            className={`${inputCls} w-full max-w-md`} />
+          {f.multiline ? (
+            // Multi-line so a pasted cookies.txt keeps its line breaks; cleared after saving.
+            <textarea id={f.key} aria-label={f.label} rows={4} autoComplete="off" spellCheck={false}
+              placeholder={settings[f.key] === MASK ? `${MASK} saved; paste again to replace` : ""}
+              value={drafts[f.key]} onChange={(e) => setDrafts((d) => ({ ...d, [f.key]: e.target.value }))}
+              className={`${inputCls} w-full max-w-md font-mono text-xs`} />
+          ) : (
+            <input id={f.key} aria-label={f.label}
+              type={f.secret ? "password" : "text"} autoComplete="off"
+              placeholder={f.secret && settings[f.key] === MASK ? MASK : ""}
+              value={drafts[f.key]} onChange={(e) => setDrafts((d) => ({ ...d, [f.key]: e.target.value }))}
+              className={`${inputCls} w-full max-w-md`} />
+          )}
         </div>
       ))}
       <dl className="mb-2 text-xs text-muted">

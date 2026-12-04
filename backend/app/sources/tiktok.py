@@ -38,26 +38,46 @@ def extract_items(payload: Any) -> list[dict]:
     return items
 
 
+def _netscape(raw: str) -> list[tuple[str, str, str]]:
+    """(domain, name, value) from a Netscape cookies.txt (tab-separated, 7 fields)."""
+    out = []
+    for line in raw.splitlines():
+        line = line.strip()
+        if line.startswith("#HttpOnly_"):
+            line = line[len("#HttpOnly_"):]
+        elif not line or line.startswith("#"):
+            continue
+        fields = line.split("\t")
+        if len(fields) >= 7 and fields[5]:
+            out.append((fields[0], fields[5], fields[6]))
+    return out
+
+
 def parse_cookies(raw: str) -> list[dict]:
-    """Browser cookies for .tiktok.com from either a `Cookie:` header string
-    (`a=1; b=2`) or a JSON export (list of {name, value, ...}) from a cookie extension."""
+    """Browser cookies for tiktok.com from a `Cookie:` header string (`a=1; b=2`),
+    a JSON export (list of {name, value, domain?}), or a Netscape cookies.txt."""
     raw = (raw or "").strip()
     if not raw:
         return []
-    pairs: list[tuple[str, str]] = []
+    triples: list[tuple[str, str, str]] = []  # (domain, name, value)
     if raw.startswith("["):
         try:
             for c in json.loads(raw):
                 if isinstance(c, dict) and c.get("name") and c.get("value") is not None:
-                    pairs.append((str(c["name"]), str(c["value"])))
+                    triples.append((str(c.get("domain") or ""), str(c["name"]), str(c["value"])))
         except ValueError:
-            pairs = []
+            triples = []
+    elif "\t" in raw or raw.startswith("# Netscape"):
+        triples = _netscape(raw)
     else:
         for part in raw.removeprefix("Cookie:").split(";"):
             name, sep, value = part.strip().partition("=")
             if sep and name:
-                pairs.append((name.strip(), value.strip()))
-    return [{"name": n, "value": v, "domain": ".tiktok.com", "path": "/"} for n, v in pairs]
+                triples.append(("", name.strip(), value.strip()))
+    return [
+        {"name": n, "value": v, "domain": d if "tiktok.com" in d else ".tiktok.com", "path": "/"}
+        for d, n, v in triples
+    ]
 
 
 def _int(value: Any) -> int | None:

@@ -292,3 +292,14 @@ async def test_tiktok_headless_env(monkeypatch):
     monkeypatch.setenv("TIKTOK_HEADLESS", "1")
     assert TikTokSource("").headless is True
     assert TikTokSource("", headless=False).headless is False
+
+
+def test_parse_cookies_accepts_netscape_header_and_json():
+    from app.sources.tiktok import parse_cookies
+
+    txt = ("# Netscape HTTP Cookie File\n"
+           ".tiktok.com\tTRUE\t/\tTRUE\t0\tsessionid\tabc\n"
+           "#HttpOnly_.tiktok.com\tTRUE\t/\tTRUE\t0\tsid_tt\tdef\n")
+    assert [(c["name"], c["value"]) for c in parse_cookies(txt)] == [("sessionid", "abc"), ("sid_tt", "def")]
+    assert parse_cookies("Cookie: sessionid=a; msToken=x=y")[1]["value"] == "x=y"
+    assert parse_cookies('[{"name": "sessionid", "value": "q"}]')[0]["domain"] == ".tiktok.com"

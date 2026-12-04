@@ -56,8 +56,9 @@ Use a **throwaway** TikTok account.
 TikTok search generally needs a logged-in session (the `sessionid` cookie), not just an msToken:
 
 1. Log in to tiktok.com in a browser (a throwaway account is safest).
-2. Copy all tiktok.com cookies, either as the `Cookie:` request header from DevTools > Network on
-   any tiktok.com request, or as a JSON export from a cookie-editor extension.
+2. Export the tiktok.com cookies in any of these forms: a Netscape `cookies.txt` (e.g. from a
+   "Get cookies.txt" extension; paste the whole file), the `Cookie:` request header from
+   DevTools > Network on any tiktok.com request, or a JSON export from a cookie-editor extension.
 3. Paste them into Settings > TikTok > "TikTok cookies", save, and press **Test TikTok**.
 
 The separate msToken field is only needed if your cookies don't include `msToken`. The worker
