@@ -69,7 +69,8 @@ class BlueskySource:
         return await client.app.bsky.feed.search_posts(params)
 
     async def search(self, query: str, since: datetime | None) -> list[RawItem]:
-        params: dict[str, Any] = {"q": query, "sort": "latest", "limit": 50}
+        # Max page size: most posts are filtered out below (videos only).
+        params: dict[str, Any] = {"q": query, "sort": "latest", "limit": 100}
         if since is not None:
             params["since"] = since.astimezone(timezone.utc).isoformat()
         try:
@@ -100,8 +101,11 @@ class BlueskySource:
             ):
                 embed = getattr(embed, "media", embed)  # recordWithMedia
             mtype = _media_type(embed)
-            ratio = getattr(embed, "aspect_ratio", None) if mtype == "video" else None
             rec = post.record
+            # Videos only: skip text posts, photo posts and replies.
+            if mtype != "video" or getattr(rec, "reply", None) is not None:
+                continue
+            ratio = getattr(embed, "aspect_ratio", None)
             try:
                 published = _parse_time(getattr(rec, "created_at", None) or "")
             except ValueError:

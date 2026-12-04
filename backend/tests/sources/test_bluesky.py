@@ -60,18 +60,23 @@ async def test_bluesky_maps_video_embed():
     assert src.name == "bluesky" and src.using_fallback is False
     assert h["c"].base_url == PUBLIC_APPVIEW == "https://public.api.bsky.app"
     assert h["c"].logins == []
-    assert h["c"].params == {"q": "cats", "sort": "latest", "limit": 50,
+    assert h["c"].params == {"q": "cats", "sort": "latest", "limit": 100,
                              "since": "2026-12-01T00:00:00+00:00"}
-    vid, img, txt = items
-    assert [i.media_type for i in items] == ["video", "image", "text"]
+    (vid,) = items  # image and text posts are dropped: videos only
+    assert vid.media_type == "video"
     assert vid.source_id == "3kvid"
     assert vid.url == "https://bsky.app/profile/alice.bsky.social/post/3kvid"
     assert vid.title == "video post" and vid.author == "alice.bsky.social"
     assert vid.published_at == datetime(2026, 12, 3, 10, 0, tzinfo=timezone.utc)
     assert (vid.width, vid.height) == (9, 16)
     assert vid.thumbnail_url == "https://video.bsky.app/t.jpg"
-    assert img.thumbnail_url == "https://cdn.bsky.app/t.jpg"
-    assert (img.width, img.height) == (None, None) and txt.thumbnail_url is None
+
+
+async def test_bluesky_skips_video_replies():
+    r = response()
+    r.posts[0].record.reply = SimpleNamespace(parent=None, root=None)
+    src, _ = make(result=r)
+    assert await src.search("x", None) == []
 
 
 async def test_bluesky_logs_in_with_credentials():
@@ -106,7 +111,7 @@ async def test_bluesky_bad_created_at_falls_back_then_skips():
     r.posts[1].indexed_at = "also bad"
     src, _ = make(result=r)
     items = await src.search("x", None)
-    assert [i.source_id for i in items] == ["3kvid", "3ktxt"]
+    assert [i.source_id for i in items] == ["3kvid"]
     assert items[0].published_at == datetime(2026, 12, 3, 10, 0, 1, tzinfo=timezone.utc)
 
 
@@ -131,5 +136,5 @@ async def test_bluesky_relogin_once_on_401_when_authed():
 
     src = BlueskySource("me", "pw", client_factory=factory)
     items = await src.search("a", None)
-    assert len(items) == 3 and len(h["clients"]) == 2
+    assert len(items) == 1 and len(h["clients"]) == 2
     assert h["clients"][1].logins == [("me", "pw")]
