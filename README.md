@@ -44,8 +44,9 @@ automated use can get the account suspended.
 1. Log in to x.com with the burner account in a browser.
 2. Open DevTools > Application (Chrome) / Storage (Firefox) > Cookies > `https://x.com`.
 3. Copy the values of `auth_token` and `ct0`.
-4. In Settings > X accounts, add the username and the cookie string
-   `auth_token=...; ct0=...`.
+4. In Settings > X, enter the username and paste each value into its own box
+   (`auth_token value`, `ct0 value`). Paste just the values; a stray `auth_token=` or `;` is
+   stripped for you.
 
 Add more than one burner account to spread load and survive rate limits.
 

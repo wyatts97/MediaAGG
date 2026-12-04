@@ -211,19 +211,31 @@ function SourceTester({ name, label }: { name: string; label: string }) {
   );
 }
 
+/** Accept a bare cookie value, forgiving a pasted `name=`, quotes, spaces or a trailing `;`. */
+function cookieValue(raw: string, name: string): string {
+  let v = raw.trim().replace(/;+$/, "").trim();
+  if (v.toLowerCase().startsWith(`${name.toLowerCase()}=`)) v = v.slice(name.length + 1).trim();
+  return v.replace(/^["']|["']$/g, "");
+}
+
 function XAccounts() {
   const [accounts, setAccounts] = useState<XAccount[]>([]);
   const [username, setUsername] = useState("");
-  const [cookies, setCookies] = useState("");
+  const [authToken, setAuthToken] = useState("");
+  const [ct0, setCt0] = useState("");
   const [flash, setFlash] = useState<Flash>(null);
 
   useEffect(() => { listXAccounts().then(setAccounts).catch(() => {}); }, []);
 
+  const user = username.trim().replace(/^@/, "");
+  const auth = cookieValue(authToken, "auth_token");
+  const csrf = cookieValue(ct0, "ct0");
+
   async function add(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await addXAccount(username, cookies);
-      setUsername(""); setCookies("");
+      await addXAccount(user, `auth_token=${auth}; ct0=${csrf}`);
+      setUsername(""); setAuthToken(""); setCt0("");
       setFlash({ kind: "ok", text: "Account added" });
       setAccounts(await listXAccounts());
     } catch (err) {
@@ -253,12 +265,28 @@ function XAccounts() {
         {accounts.length === 0 && <li className="text-muted">No X accounts added.</li>}
       </ul>
       <form onSubmit={add} className="space-y-2">
-        <input aria-label="X username" placeholder="Username" value={username}
-          onChange={(e) => setUsername(e.target.value)} className={`${inputCls} block w-full max-w-md`} />
-        <textarea aria-label="X cookies" placeholder="Cookies (e.g. auth_token=...; ct0=...)" value={cookies}
-          onChange={(e) => setCookies(e.target.value)} rows={3} className={`${inputCls} block w-full max-w-md`} />
+        <p className="text-xs text-muted">
+          From x.com logged in as the account: DevTools → Application → Cookies → https://x.com. Copy just the values.
+        </p>
+        <div>
+          <label htmlFor="x-username" className="mb-1 block text-xs text-muted">Username</label>
+          <input id="x-username" placeholder="burner_account" value={username} autoComplete="off"
+            onChange={(e) => setUsername(e.target.value)} className={`${inputCls} block w-full max-w-md`} />
+        </div>
+        <div>
+          <label htmlFor="x-auth-token" className="mb-1 block text-xs text-muted">auth_token value</label>
+          <input id="x-auth-token" type="password" autoComplete="off" spellCheck={false} value={authToken}
+            placeholder="40-character hex value"
+            onChange={(e) => setAuthToken(e.target.value)} className={`${inputCls} block w-full max-w-md font-mono`} />
+        </div>
+        <div>
+          <label htmlFor="x-ct0" className="mb-1 block text-xs text-muted">ct0 value</label>
+          <input id="x-ct0" type="password" autoComplete="off" spellCheck={false} value={ct0}
+            placeholder="long hex value"
+            onChange={(e) => setCt0(e.target.value)} className={`${inputCls} block w-full max-w-md font-mono`} />
+        </div>
         <div className="flex items-center gap-3">
-          <button type="submit" className={btnCls} disabled={!username.trim() || !cookies.trim()}>Add X account</button>
+          <button type="submit" className={btnCls} disabled={!user || !auth || !csrf}>Add X account</button>
           <FlashMsg flash={flash} />
         </div>
       </form>
