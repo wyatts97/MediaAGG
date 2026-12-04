@@ -1,0 +1,103 @@
+{
+  "kind": "Listing",
+  "data": {
+    "children": [
+      {
+        "kind": "t3",
+        "data": {
+          "id": "vid1",
+          "title": "Cats &amp; dogs video",
+          "author": "u_vid1",
+          "permalink": "/r/test/comments/vid1/slug/",
+          "created_utc": 1796205600.0,
+          "is_video": true,
+          "is_gallery": false,
+          "domain": "v.redd.it",
+          "thumbnail": "https://b.thumbs.redditmedia.com/vid.jpg",
+          "subreddit": "test",
+          "media": {
+            "reddit_video": {
+              "width": 720,
+              "height": 1280,
+              "duration": 30,
+              "fallback_url": "https://v.redd.it/x/DASH_720.mp4"
+            }
+          }
+        }
+      },
+      {
+        "kind": "t3",
+        "data": {
+          "id": "img1",
+          "title": "A nice picture",
+          "author": "u_img1",
+          "permalink": "/r/test/comments/img1/slug/",
+          "created_utc": 1796205600.0,
+          "is_video": false,
+          "is_gallery": false,
+          "domain": "i.redd.it",
+          "thumbnail": "https://b.thumbs.redditmedia.com/img.jpg",
+          "subreddit": "test",
+          "post_hint": "image",
+          "preview": {
+            "images": [
+              {
+                "source": {
+                  "url": "https://preview.redd.it/img.jpg?width=640&amp;s=abc",
+                  "width": 640,
+                  "height": 480
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "t3",
+        "data": {
+          "id": "gal1",
+          "title": "Gallery post",
+          "author": "u_gal1",
+          "permalink": "/r/test/comments/gal1/slug/",
+          "created_utc": 1796205600.0,
+          "is_video": false,
+          "is_gallery": true,
+          "domain": "reddit.com",
+          "thumbnail": "default",
+          "subreddit": "test"
+        }
+      },
+      {
+        "kind": "t3",
+        "data": {
+          "id": "txt1",
+          "title": "Just text",
+          "author": "u_txt1",
+          "permalink": "/r/test/comments/txt1/slug/",
+          "created_utc": 1796205600.0,
+          "is_video": false,
+          "is_gallery": false,
+          "domain": "self.test",
+          "thumbnail": "self",
+          "subreddit": "test",
+          "selftext": "hello"
+        }
+      },
+      {
+        "kind": "t3",
+        "data": {
+          "id": "old1",
+          "title": "Too old",
+          "author": "u_old1",
+          "permalink": "/r/test/comments/old1/slug/",
+          "created_utc": 1700000000.0,
+          "is_video": false,
+          "is_gallery": false,
+          "domain": "self.test",
+          "thumbnail": "self",
+          "subreddit": "test"
+        }
+      }
+    ]
+  }
+}

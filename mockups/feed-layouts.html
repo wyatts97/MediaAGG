@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feed layout options</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--line:#262b36;--text:#e6e8ee;--muted:#8a92a6;--accent:#7c9cff;
+    --yt:#ff4d4d;--rd:#ff7a2f;--bs:#3d9bff;--tt:#25f4ee;--x:#d0d4dc}
+  *{box-sizing:border-box}
+  body{margin:0;background:#0a0c10;color:var(--text);font:14px/1.4 system-ui,Segoe UI,sans-serif;padding:24px}
+  h1{font-size:20px;margin:0 0 4px} .sub{color:var(--muted);margin:0 0 24px}
+  .opt{margin:0 0 40px} .opt h2{font-size:16px;margin:0 0 4px} .opt h2 b{color:var(--accent)}
+  .opt p{color:var(--muted);margin:0 0 10px;max-width:900px}
+  .frame{background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;max-width:1100px}
+  .top{display:flex;align-items:center;gap:14px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .logo{font-weight:700} .search{flex:1;background:#0f1115;border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:var(--muted)}
+  .gear{color:var(--muted)}
+  .tabs{display:flex;gap:4px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .tab{padding:9px 12px;color:var(--muted);border-bottom:2px solid transparent;display:flex;gap:6px;align-items:center}
+  .tab.on{color:var(--text);border-color:var(--accent)}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+  .ok{background:#3ecf6e}.warn{background:#f2b33d}.bad{background:#ef4d4d}
+  .count{background:#262b36;border-radius:9px;padding:0 6px;font-size:11px}
+  .chips{display:flex;gap:6px;padding:10px 14px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);border-radius:14px;padding:3px 10px;font-size:12px;color:var(--muted)}
+  .chip.on{border-color:var(--accent);color:var(--text)}
+  .src{font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px;color:#000}
+  .yt{background:var(--yt)}.rd{background:var(--rd)}.bs{background:var(--bs)}.tt{background:var(--tt)}.x{background:var(--x)}
+  .thumb{border-radius:6px;position:relative;background:linear-gradient(135deg,#2a3142,#1b2030)}
+  .thumb .dur{position:absolute;right:5px;bottom:5px;background:#000a;font-size:11px;padding:0 4px;border-radius:3px}
+  .thumb .arc{position:absolute;left:5px;top:5px;background:#3ecf6ecc;color:#000;font-size:10px;padding:0 4px;border-radius:3px;font-weight:600}
+  .meta{color:var(--muted);font-size:12px} .title{font-weight:600;margin:6px 0 2px}
+  .hl{background:#7c9cff33;color:#fff;border-radius:2px;padding:0 2px}
+  /* A grid */
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:4px 14px 16px}
+  .grid .thumb{aspect-ratio:16/9}
+  /* B list */
+  .list{padding:4px 14px 12px}
+  .row{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .row .thumb{width:180px;flex:none;aspect-ratio:16/9}
+  .row .actions{margin-left:auto;display:flex;gap:10px;color:var(--muted);font-size:12px;align-items:flex-start}
+  /* C sidebar */
+  .shell{display:flex}
+  .side{width:210px;border-right:1px solid var(--line);background:var(--panel);padding:12px}
+  .side h4{font-size:11px;text-transform:uppercase;color:var(--muted);margin:12px 0 6px;letter-spacing:.05em}
+  .side .item{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:6px;color:var(--muted)}
+  .side .item.on{background:#262b36;color:var(--text)}
+  .masonry{columns:3;column-gap:14px;padding:14px;flex:1}
+  .card{break-inside:avoid;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:14px}
+  .tall{aspect-ratio:9/14}.wide{aspect-ratio:16/9}.txt{color:var(--muted);font-size:12px;margin-top:4px}
+</style>
+</head>
+<body>
+<h1>Media aggregator: feed layout options</h1>
+<p class="sub">Same features in each: source tabs with health dots, keyword filter chips, archived badge, settings gear. Only the arrangement changes.</p>
+
+<!-- A -->
+<div class="opt">
+  <h2><b>A</b> Thumbnail grid (YouTube-style)</h2>
+  <p>Big thumbnails, dense, great for scanning lots of videos. Text-only posts (Reddit/Bluesky/X without media) get a text card in the same grid slot.</p>
+  <div class="frame">
+    <div class="top"><span class="logo">◉ Aggregator</span><span class="search">Search saved items…</span><span class="gear">⚙ Settings</span></div>
+    <div class="tabs">
+      <span class="tab on">All <span class="count">128</span></span>
+      <span class="tab"><i class="dot ok"></i>YouTube</span><span class="tab"><i class="dot ok"></i>Reddit</span>
+      <span class="tab"><i class="dot ok"></i>Bluesky</span><span class="tab"><i class="dot warn"></i>TikTok</span><span class="tab"><i class="dot bad"></i>X</span>
+    </div>
+    <div class="chips"><span class="chip on">all keywords</span><span class="chip">rocket launch</span><span class="chip">starship</span><span class="chip">+ add</span></div>
+    <div class="grid">
+      <div><div class="thumb"><span class="dur">12:41</span><span class="arc">ARCHIVED</span></div><div class="title"><span class="hl">Starship</span> flight 12 full replay</div><div class="meta"><span class="src yt">YT</span> SpaceChannel · 14 min ago</div></div>
+      <div><div class="thumb"><span class="dur">0:38</span></div><div class="title">Watched the <span class="hl">rocket launch</span> from the beach</div><div class="meta"><span class="src tt">TT</span> @coastcam · 22 min ago</div></div>
+      <div><div class="thumb"></div><div class="title">Booster catch angle nobody posted</div><div class="meta"><span class="src rd">RD</span> r/spacex · 31 min ago</div></div>
+      <div><div class="thumb"><span class="dur">1:05</span></div><div class="title"><span class="hl">Starship</span> static fire clip</div><div class="meta"><span class="src x">X</span> @launchwatch · 40 min ago</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- B -->
+<div class="opt">
+  <h2><b>B</b> List / timeline (Reddit-style rows)</h2>
+  <p>One item per row with more text visible, plus quick actions (open, archive now, hide). Easier to read titles; fewer items on screen.</p>
+  <div class="frame">
+    <div class="top"><span class="logo">◉ Aggregator</span><span class="search">Search saved items…</span><span class="gear">⚙ Settings</span></div>
+    <div class="tabs">
+      <span class="tab on">All <span class="count">128</span></span>
+      <span class="tab"><i class="dot ok"></i>YouTube</span><span class="tab"><i class="dot ok"></i>Reddit</span>
+      <span class="tab"><i class="dot ok"></i>Bluesky</span><span class="tab"><i class="dot warn"></i>TikTok</span><span class="tab"><i class="dot bad"></i>X</span>
+    </div>
+    <div class="chips"><span class="chip on">all keywords</span><span class="chip">rocket launch</span><span class="chip">starship</span><span class="chip">+ add</span></div>
+    <div class="list">
+      <div class="row"><div class="thumb"><span class="dur">12:41</span><span class="arc">ARCHIVED</span></div><div><div class="title"><span class="hl">Starship</span> flight 12 full replay</div><div class="meta"><span class="src yt">YT</span> SpaceChannel · 14 min ago · matched “starship”</div></div><div class="actions">▶ Play · ⤓ Archive · ✕ Hide</div></div>
+      <div class="row"><div class="thumb"><span class="dur">0:38</span></div><div><div class="title">Watched the <span class="hl">rocket launch</span> from the beach</div><div class="meta"><span class="src tt">TT</span> @coastcam · 22 min ago · matched “rocket launch”</div></div><div class="actions">▶ Play · ⤓ Archive · ✕ Hide</div></div>
+      <div class="row"><div class="thumb"></div><div><div class="title">Booster catch angle nobody posted</div><div class="meta"><span class="src rd">RD</span> r/spacex · 31 min ago · 2.1k upvotes</div></div><div class="actions">▶ Play · ⤓ Archive · ✕ Hide</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- C -->
+<div class="opt">
+  <h2><b>C</b> Sidebar + masonry cards</h2>
+  <p>Sources and keywords live in a left sidebar instead of tabs (each with health + unread counts). Cards keep each item's real shape, so vertical TikToks don't get cropped.</p>
+  <div class="frame">
+    <div class="top"><span class="logo">◉ Aggregator</span><span class="search">Search saved items…</span><span class="gear">⚙ Settings</span></div>
+    <div class="shell">
+      <div class="side">
+        <h4>Feeds</h4>
+        <div class="item on">All <span class="count">128</span></div>
+        <div class="item"><span><i class="dot ok"></i> YouTube</span><span class="count">41</span></div>
+        <div class="item"><span><i class="dot ok"></i> Reddit</span><span class="count">33</span></div>
+        <div class="item"><span><i class="dot ok"></i> Bluesky</span><span class="count">20</span></div>
+        <div class="item"><span><i class="dot warn"></i> TikTok</span><span class="count">29</span></div>
+        <div class="item"><span><i class="dot bad"></i> X</span><span class="count">5</span></div>
+        <h4>Keywords</h4>
+        <div class="item">rocket launch</div><div class="item">starship</div><div class="item">+ add keyword</div>
+      </div>
+      <div class="masonry">
+        <div class="card"><div class="thumb wide"><span class="dur">12:41</span><span class="arc">ARCHIVED</span></div><div class="title"><span class="hl">Starship</span> flight 12 full replay</div><div class="meta"><span class="src yt">YT</span> 14 min ago</div></div>
+        <div class="card"><div class="thumb tall"><span class="dur">0:38</span></div><div class="title">Watched the <span class="hl">rocket launch</span> from the beach</div><div class="meta"><span class="src tt">TT</span> 22 min ago</div></div>
+        <div class="card"><div class="title">Anyone know when the next <span class="hl">starship</span> window opens?</div><div class="txt">Text post, no media. Shown as a text card.</div><div class="meta"><span class="src bs">BS</span> 25 min ago</div></div>
+        <div class="card"><div class="thumb wide"></div><div class="title">Booster catch angle nobody posted</div><div class="meta"><span class="src rd">RD</span> 31 min ago</div></div>
+        <div class="card"><div class="thumb wide"><span class="dur">1:05</span></div><div class="title"><span class="hl">Starship</span> static fire clip</div><div class="meta"><span class="src x">X</span> 40 min ago</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

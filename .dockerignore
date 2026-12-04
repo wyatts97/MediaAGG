@@ -1,0 +1,13 @@
+.git
+.superpowers
+data
+archive
+.env
+**/node_modules
+**/__pycache__
+**/*.egg-info
+**/.pytest_cache
+frontend/dist
+backend/tests
+docs
+mockups

@@ -1,0 +1,25 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    platform: linux/amd64
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    env_file: ${ENV_FILE:-.env}
+    volumes:
+      - ${DATA_PATH:-./data}:/data
+      - ${ARCHIVE_PATH:-./archive}:/archive
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    platform: linux/amd64
+    env_file: ${ENV_FILE:-.env}
+    shm_size: "1gb"
+    volumes:
+      - ${DATA_PATH:-./data}:/data
+      - ${ARCHIVE_PATH:-./archive}:/archive
+    restart: unless-stopped

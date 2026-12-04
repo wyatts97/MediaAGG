@@ -1,0 +1,112 @@
+{
+  "kind": "youtube#videoListResponse",
+  "etag": "etagVideos",
+  "pageInfo": {
+    "totalResults": 3,
+    "resultsPerPage": 3
+  },
+  "items": [
+    {
+      "kind": "youtube#video",
+      "etag": "vaaaaaaaaaaa",
+      "id": "aaaaaaaaaaa",
+      "snippet": {
+        "publishedAt": "2026-12-01T10:00:00Z",
+        "channelId": "UCaaaaaaaaaaa",
+        "title": "Rust in 100 seconds",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/aaaaaaaaaaa/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/aaaaaaaaaaa/medium.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/aaaaaaaaaaa/high.jpg",
+            "width": 480,
+            "height": 360
+          }
+        },
+        "channelTitle": "Fireship"
+      },
+      "contentDetails": {
+        "duration": "PT12M34S",
+        "dimension": "2d",
+        "definition": "hd",
+        "caption": "false"
+      }
+    },
+    {
+      "kind": "youtube#video",
+      "etag": "vbbbbbbbbbbb",
+      "id": "bbbbbbbbbbb",
+      "snippet": {
+        "publishedAt": "2026-12-02T08:30:00Z",
+        "channelId": "UCbbbbbbbbbbb",
+        "title": "Quick tip #shorts",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/bbbbbbbbbbb/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/bbbbbbbbbbb/medium.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/bbbbbbbbbbb/high.jpg",
+            "width": 480,
+            "height": 360
+          }
+        },
+        "channelTitle": "Dev Shorts"
+      },
+      "contentDetails": {
+        "duration": "PT45S",
+        "dimension": "2d",
+        "definition": "hd",
+        "caption": "false"
+      }
+    },
+    {
+      "kind": "youtube#video",
+      "etag": "vccccccccccc",
+      "id": "ccccccccccc",
+      "snippet": {
+        "publishedAt": "2026-12-03T17:15:00Z",
+        "channelId": "UCccccccccccc",
+        "title": "Deep dive: async Python",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/ccccccccccc/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/ccccccccccc/medium.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/ccccccccccc/high.jpg",
+            "width": 480,
+            "height": 360
+          }
+        },
+        "channelTitle": "Talk Python"
+      },
+      "contentDetails": {
+        "duration": "PT1H2M3S",
+        "dimension": "2d",
+        "definition": "hd",
+        "caption": "false"
+      }
+    }
+  ]
+}

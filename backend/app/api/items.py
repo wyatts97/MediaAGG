@@ -1,0 +1,154 @@
+import base64
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
+from sqlalchemy import and_, or_, select, text
+from sqlalchemy.orm import Session
+
+from app.api import get_session
+from app.api.auth import require_auth
+from app.models import Item, ItemKeyword, Keyword
+
+router = APIRouter(dependencies=[Depends(require_auth)])
+
+
+class KeywordRef(BaseModel):
+    id: int
+    text: str
+
+
+class ItemOut(BaseModel):
+    id: int
+    source: str
+    source_id: str
+    url: str | None
+    title: str | None
+    author: str | None
+    published_at: datetime | None
+    found_at: datetime
+    media_type: str
+    thumbnail_url: str | None
+    embed_url: str | None
+    width: int | None
+    height: int | None
+    duration_s: int | None
+    seen: bool
+    hidden: bool
+    archive_status: str
+    archive_error: str | None
+    archived_at: datetime | None
+    keywords: list[KeywordRef]
+    media_url: str | None
+
+
+class ItemsPage(BaseModel):
+    items: list[ItemOut]
+    next_cursor: str | None
+
+
+def _encode_cursor(item: Item) -> str:
+    raw = f"{item.found_at.isoformat()}|{item.id}"
+    return base64.urlsafe_b64encode(raw.encode()).decode()
+
+
+def _decode_cursor(cursor: str) -> tuple[datetime, int]:
+    try:
+        raw = base64.urlsafe_b64decode(cursor.encode()).decode()
+        ts, _, ident = raw.rpartition("|")
+        return datetime.fromisoformat(ts), int(ident)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid cursor")
+
+
+def _fts_query(q: str) -> str:
+    return " ".join('"' + tok.replace('"', '""') + '"' for tok in q.split())
+
+
+@router.get("/items", response_model=ItemsPage)
+def list_items(
+    source: str | None = None,
+    keyword_id: int | None = None,
+    q: str | None = None,
+    unseen: bool = False,
+    cursor: str | None = None,
+    limit: int = Query(40, ge=1, le=100),
+    session: Session = Depends(get_session),
+):
+    stmt = select(Item).where(Item.hidden.is_(False))
+    if source:
+        stmt = stmt.where(Item.source == source)
+    if keyword_id is not None:
+        stmt = stmt.where(
+            Item.id.in_(select(ItemKeyword.item_id).where(ItemKeyword.keyword_id == keyword_id))
+        )
+    if unseen:
+        stmt = stmt.where(Item.seen.is_(False))
+    if q and q.strip():
+        stmt = stmt.where(
+            Item.id.in_(
+                select(text("rowid")).select_from(text("items_fts")).where(
+                    text("items_fts MATCH :fq").bindparams(fq=_fts_query(q))
+                )
+            )
+        )
+    if cursor:
+        c_ts, c_id = _decode_cursor(cursor)
+        stmt = stmt.where(
+            or_(Item.found_at < c_ts, and_(Item.found_at == c_ts, Item.id < c_id))
+        )
+    rows = list(
+        session.scalars(stmt.order_by(Item.found_at.desc(), Item.id.desc()).limit(limit + 1))
+    )
+    page = rows[:limit]
+    kw_by_item: dict[int, list[KeywordRef]] = {i.id: [] for i in page}
+    if page:
+        pairs = session.execute(
+            select(ItemKeyword.item_id, Keyword.id, Keyword.text)
+            .join(Keyword, Keyword.id == ItemKeyword.keyword_id)
+            .where(ItemKeyword.item_id.in_(kw_by_item), Keyword.deleted_at.is_(None))
+            .order_by(Keyword.id)
+        )
+        for item_id, kid, ktext in pairs:
+            kw_by_item[item_id].append(KeywordRef(id=kid, text=ktext))
+    items = [
+        ItemOut(
+            **{f: getattr(i, f) for f in ItemOut.model_fields if hasattr(i, f)},
+            keywords=kw_by_item[i.id],
+            media_url=f"/media/{i.id}" if i.archive_status == "done" else None,
+        )
+        for i in page
+    ]
+    next_cursor = _encode_cursor(page[-1]) if len(rows) > limit else None
+    return ItemsPage(items=items, next_cursor=next_cursor)
+
+
+def _get_item(session: Session, item_id: int) -> Item:
+    item = session.get(Item, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Item not found")
+    return item
+
+
+@router.post("/items/{item_id}/seen", status_code=204)
+def mark_seen(item_id: int, session: Session = Depends(get_session)):
+    _get_item(session, item_id).seen = True
+    session.commit()
+
+
+@router.post("/items/{item_id}/hide", status_code=204)
+def hide(item_id: int, session: Session = Depends(get_session)):
+    _get_item(session, item_id).hidden = True
+    session.commit()
+
+
+@router.post("/items/{item_id}/archive", status_code=204)
+def archive_now(item_id: int, session: Session = Depends(get_session)):
+    item = _get_item(session, item_id)
+    if item.media_type != "video":
+        raise HTTPException(status_code=409, detail="Only videos can be archived")
+    if item.archive_status in ("downloading", "done"):
+        return
+    item.archive_status = "queued"
+    item.archive_error = None
+    session.commit()

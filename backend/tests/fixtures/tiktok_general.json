@@ -1,0 +1,13 @@
+{
+  "status_code": 0,
+  "data": [
+    {"type": 1, "item": {
+      "id": "7440000000000000009",
+      "desc": "General endpoint video",
+      "createTime": 1764806400,
+      "author": {"uniqueId": "generaluser"},
+      "video": {"cover": "https://p16-sign.tiktokcdn.com/cover9.jpeg", "width": 576, "height": 1024, "duration": 15}
+    }},
+    {"type": 4, "user_list": []}
+  ]
+}

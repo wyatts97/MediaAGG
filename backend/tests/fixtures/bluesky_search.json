@@ -1,0 +1,69 @@
+{
+  "posts": [
+    {
+      "uri": "at://did:plc:abc/app.bsky.feed.post/3kvid",
+      "cid": "bafyreib2rxk3rybk3aobmv5cjuql3bm2twh4jo5uxgf5kpqcsgz7soitq4",
+      "author": {
+        "did": "did:plc:abc",
+        "handle": "alice.bsky.social",
+        "displayName": "Alice"
+      },
+      "record": {
+        "$type": "app.bsky.feed.post",
+        "text": "video post",
+        "createdAt": "2026-12-03T10:00:00.000Z"
+      },
+      "indexedAt": "2026-12-03T10:00:01.000Z",
+      "embed": {
+        "$type": "app.bsky.embed.video#view",
+        "cid": "bafyreib2rxk3rybk3aobmv5cjuql3bm2twh4jo5uxgf5kpqcsgz7soitq4",
+        "playlist": "https://video.bsky.app/p.m3u8",
+        "thumbnail": "https://video.bsky.app/t.jpg",
+        "aspectRatio": {
+          "width": 9,
+          "height": 16
+        }
+      }
+    },
+    {
+      "uri": "at://did:plc:abc/app.bsky.feed.post/3kimg",
+      "cid": "bafyreib2rxk3rybk3aobmv5cjuql3bm2twh4jo5uxgf5kpqcsgz7soitq4",
+      "author": {
+        "did": "did:plc:abc",
+        "handle": "alice.bsky.social",
+        "displayName": "Alice"
+      },
+      "record": {
+        "$type": "app.bsky.feed.post",
+        "text": "image post",
+        "createdAt": "2026-12-03T10:00:00.000Z"
+      },
+      "indexedAt": "2026-12-03T10:00:01.000Z",
+      "embed": {
+        "$type": "app.bsky.embed.images#view",
+        "images": [
+          {
+            "thumb": "https://cdn.bsky.app/t.jpg",
+            "fullsize": "https://cdn.bsky.app/f.jpg",
+            "alt": ""
+          }
+        ]
+      }
+    },
+    {
+      "uri": "at://did:plc:abc/app.bsky.feed.post/3ktxt",
+      "cid": "bafyreib2rxk3rybk3aobmv5cjuql3bm2twh4jo5uxgf5kpqcsgz7soitq4",
+      "author": {
+        "did": "did:plc:abc",
+        "handle": "alice.bsky.social",
+        "displayName": "Alice"
+      },
+      "record": {
+        "$type": "app.bsky.feed.post",
+        "text": "plain post",
+        "createdAt": "2026-12-03T10:00:00.000Z"
+      },
+      "indexedAt": "2026-12-03T10:00:01.000Z"
+    }
+  ]
+}

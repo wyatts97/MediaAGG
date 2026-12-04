@@ -1,0 +1,39 @@
+{
+  "status_code": 0,
+  "has_more": 1,
+  "cursor": 12,
+  "item_list": [
+    {
+      "id": "7440000000000000001",
+      "desc": "Rocket launch at dawn #space",
+      "createTime": 1764806400,
+      "author": {"id": "111", "uniqueId": "spacefan", "nickname": "Space Fan"},
+      "video": {
+        "id": "7440000000000000001",
+        "cover": "https://p16-sign.tiktokcdn.com/cover1.jpeg",
+        "width": 576,
+        "height": 1024,
+        "duration": 23
+      }
+    },
+    {
+      "id": "7440000000000000002",
+      "desc": "",
+      "createTime": "1764810000",
+      "author": {"id": "222", "uniqueId": "launchwatch"},
+      "video": {
+        "cover": "https://p16-sign.tiktokcdn.com/cover2.jpeg",
+        "width": 720,
+        "height": 1280,
+        "duration": 61
+      }
+    },
+    {
+      "id": "7300000000000000003",
+      "desc": "Old launch clip",
+      "createTime": 1700000000,
+      "author": {"id": "333", "uniqueId": "archive"},
+      "video": {"cover": "https://p16-sign.tiktokcdn.com/cover3.jpeg", "width": 1080, "height": 1920, "duration": 9}
+    }
+  ]
+}
