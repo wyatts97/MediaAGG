@@ -22,4 +22,6 @@ RUN pip install --no-cache-dir /tmp/backend && rm -rf /tmp/backend
 ENV DATA_DIR=/data ARCHIVE_DIR=/archive TIKTOK_HEADLESS=0
 # Runs as root (bind-mount ownership is host-defined; Chrome sandbox is off by
 # default in Playwright, which is required for root).
-CMD ["xvfb-run", "-a", "python", "-m", "app.worker"]
+COPY docker/worker-entrypoint.sh /usr/local/bin/worker-entrypoint
+RUN sed -i 's/\r$//' /usr/local/bin/worker-entrypoint && chmod +x /usr/local/bin/worker-entrypoint
+CMD ["worker-entrypoint"]

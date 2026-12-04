@@ -67,6 +67,7 @@ async def run_forever(session_factory: sessionmaker, data_dir, http: httpx.Async
                 if test is not None:
                     test.status = "running"
                     session.commit()
+                    log.info("source test %s (%s): searching %r", test.id, test.source, test.query)
                     sources = build_sources(session, data_dir, http)
                     ok, result = await _run_one(test, sources)
                     test.status = "done"
