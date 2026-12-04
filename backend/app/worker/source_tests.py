@@ -13,7 +13,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
 
-from app.models import SourceTest
+from app.models import SourceState, SourceTest
 from app.sources.base import NeedsSetup
 from app.sources.registry import build_sources
 
@@ -73,6 +73,13 @@ async def run_forever(session_factory: sessionmaker, data_dir, http: httpx.Async
                     test.status = "done"
                     test.ok = ok
                     test.result_json = json.dumps(result)
+                    if ok:
+                        # The source works now: poll it on the next loop instead of
+                        # waiting out the failure backoff (up to hours). The poll then
+                        # clears the old error and fills the feed.
+                        state = session.get(SourceState, test.source)
+                        if state is not None:
+                            state.next_run_at = None
                     session.commit()
                     log.info("source test %s (%s): ok=%s", test.id, test.source, ok)
                     continue

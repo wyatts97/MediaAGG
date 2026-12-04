@@ -177,7 +177,7 @@ function SourceTester({ name, label }: { name: string; label: string }) {
           {running ? "Testing…" : `Test ${label}`}
         </button>
       </div>
-      <p className="mt-1 text-xs text-muted">Save credentials first. The test searches the last 7 days and adds nothing to the feed.</p>
+      <p className="mt-1 text-xs text-muted">Save credentials first. The test searches the last 7 days and adds nothing to the feed itself; a passing test makes the worker poll this source right away, and that poll fills the feed and clears the old error.</p>
       {running && test && test.status !== "done" && (
         <p className="mt-2 text-sm text-muted">
           {test.status === "pending" ? "Waiting for the worker…" : "Searching…"} ({test.query})

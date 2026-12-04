@@ -256,3 +256,18 @@ def test_password_change_revokes_other_sessions(authed, app):
 
 def test_x_account_empty_username_400(authed):
     assert authed.post("/api/x/accounts", json={"username": "  ", "cookies": "auth_token=a; ct0=b"}).status_code == 400
+
+
+def test_settings_change_reschedules_that_source_now(authed, session):
+    from datetime import datetime, timedelta, timezone
+    from app.models import SourceState
+
+    later = datetime.now(timezone.utc) + timedelta(hours=4)
+    for name in ("tiktok", "reddit"):
+        session.add(SourceState(source=name, consecutive_failures=5, needs_setup=False,
+                                using_fallback=False, next_run_at=later))
+    session.commit()
+    assert authed.patch("/api/settings", json={"tiktok.cookies": "sessionid=a"}).status_code == 200
+    session.expire_all()
+    assert session.get(SourceState, "tiktok").next_run_at is None
+    assert session.get(SourceState, "reddit").next_run_at is not None  # untouched source keeps its backoff
