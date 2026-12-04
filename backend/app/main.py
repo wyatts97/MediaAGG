@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from sqlalchemy.engine import Engine
 
-from app.api import auth, items, keywords, media, sources
+from app.api import auth, items, keywords, media, sources, stream
 from app.api import settings as settings_api
 from app.config import Settings
 from app.db import init_db, make_engine
@@ -34,7 +34,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     app.state.engine = engine
 
     app.include_router(auth.public, prefix="/api")
-    for mod in (auth, items, keywords, settings_api, sources):
+    for mod in (auth, items, keywords, settings_api, sources, stream):
         app.include_router(mod.router, prefix="/api")
     app.include_router(media.router)
 

@@ -65,6 +65,10 @@ TikTok search generally needs a logged-in session (the `sessionid` cookie), not 
    DevTools > Network on any tiktok.com request, or a JSON export from a cookie-editor extension.
 3. Paste them into Settings > TikTok > "TikTok cookies", save, and press **Test TikTok**.
 
+TikTok videos play inside the web UI: on Play the web container downloads the video with yt-dlp
+into `data/stream-cache/` (files are removed after a day) and streams it, falling back to TikTok's
+Embed Player if that fails. Archived videos play from the archive.
+
 The separate msToken field is only needed if your cookies don't include `msToken`. The worker
 drives real Chrome under Xvfb (`TIKTOK_HEADLESS=0`). Cookies expire; copy them again when the
 TikTok source turns red.

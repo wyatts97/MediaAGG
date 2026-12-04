@@ -49,7 +49,7 @@ async def test_tiktok_browser_maps_items():
         "7440000000000000001", "7440000000000000002", "7300000000000000003"]
     first = items[0]
     assert first.url == "https://www.tiktok.com/@spacefan/video/7440000000000000001"
-    assert first.embed_url == "https://www.tiktok.com/embed/v2/7440000000000000001"
+    assert first.embed_url == "https://www.tiktok.com/player/v1/7440000000000000001?autoplay=1&description=1"
     assert first.title == "Rocket launch at dawn #space"
     assert first.author == "spacefan"
     assert first.media_type == "video"

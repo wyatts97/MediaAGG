@@ -26,3 +26,12 @@ test("Player plays a direct MP4 embed (X) in <video>", () => {
   expect(container.querySelector("iframe")).toBeNull();
   expect(container.querySelector("video")!.getAttribute("src")).toContain("video.twimg.com");
 });
+
+test("Player streams TikTok through the server, not the TikTok embed", () => {
+  const { container } = render(
+    <Player item={makeItem({ id: 7, source: "tiktok", embed_url: "https://www.tiktok.com/embed/v2/123" })}
+      onClose={() => {}} />,
+  );
+  expect(container.querySelector("iframe")).toBeNull();
+  expect(container.querySelector("video")!.getAttribute("src")).toBe("/api/items/7/stream");
+});

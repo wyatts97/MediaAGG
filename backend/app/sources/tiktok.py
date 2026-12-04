@@ -103,7 +103,8 @@ def map_item(item: dict) -> RawItem | None:
         published_at=datetime.fromtimestamp(created, tz=timezone.utc),
         media_type="video",
         thumbnail_url=video.get("cover") or None,
-        embed_url=f"https://www.tiktok.com/embed/v2/{vid}",
+        # TikTok's Embed Player; the older /embed/v2/ embed pushes a login and is deprecated.
+        embed_url=f"https://www.tiktok.com/player/v1/{vid}?autoplay=1&description=1",
         width=_int(video.get("width")),
         height=_int(video.get("height")),
         duration_s=_int(video.get("duration")),
