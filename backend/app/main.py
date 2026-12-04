@@ -24,7 +24,13 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
             app.state.engine = eng
         yield
 
-    app = FastAPI(title="Media Aggregator", lifespan=lifespan)
+    # FastAPI's built-in OpenTelemetry hooks crash on mismatched opentelemetry-api
+    # versions (get_logger() signature); this app exports no telemetry, so turn them off.
+    app = FastAPI(
+        title="Media Aggregator",
+        lifespan=lifespan,
+        telemetry={"tracing": False, "metrics": False, "logs": False, "operation_spans": False},
+    )
     app.state.engine = engine
 
     app.include_router(auth.public, prefix="/api")

@@ -3,7 +3,7 @@ name = "media-aggregator"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-  "fastapi",
+  "fastapi>=0.165",
   "uvicorn[standard]",
   "sqlalchemy>=2",
   "pydantic-settings",
