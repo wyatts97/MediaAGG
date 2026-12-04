@@ -121,7 +121,18 @@ export const getSources = () => request<SourcesResponse>("GET", "/api/sources");
 export const getSettings = () => request<SettingsMap>("GET", "/api/settings");
 export const patchSettings = (patch: SettingsMap) => request<SettingsMap>("PATCH", "/api/settings", patch);
 
-export const listXAccounts = () => request<XAccount[]>("GET", "/api/x/accounts");
+export interface SourceTestResult {
+  id: number; source: string; query: string; status: "pending" | "running" | "done"; ok: boolean | null;
+  result: {
+    count?: number; fallback?: boolean; error?: string;
+    samples?: { title: string; url: string | null; media_type: string }[];
+  } | null;
+}
+export const startSourceTest = (name: string, query?: string) =>
+  request<SourceTestResult>("POST", `/api/sources/${encodeURIComponent(name)}/test`, { query: query ?? null });
+export const getSourceTest = (id: number) => request<SourceTestResult>("GET", `/api/sources/tests/${id}`);
+
+export const listXAccounts =() => request<XAccount[]>("GET", "/api/x/accounts");
 export const addXAccount = (username: string, cookies: string) =>
   request<{ username: string }>("POST", "/api/x/accounts", { username, cookies });
 export const removeXAccount = (username: string) =>

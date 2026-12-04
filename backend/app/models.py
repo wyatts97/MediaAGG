@@ -106,6 +106,20 @@ class SourceState(Base):
     using_fallback: Mapped[bool] = mapped_column(default=False)
 
 
+class SourceTest(Base):
+    """A one-off live search requested from the UI and run by the worker."""
+
+    __tablename__ = "source_tests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source: Mapped[str] = mapped_column(String)
+    query: Mapped[str] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String, default="pending")  # pending|running|done
+    ok: Mapped[bool | None] = mapped_column(nullable=True)
+    result_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(_UTC, default=utcnow)
+
+
 class Setting(Base):
     __tablename__ = "settings"
 

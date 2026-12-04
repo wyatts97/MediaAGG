@@ -15,7 +15,7 @@ from app.matching import parse_rule, search_query
 from app.models import KeywordCursor, SourceState
 from app.sources.base import Source
 from app.sources.registry import build_sources
-from app.worker import health
+from app.worker import health, source_tests
 from app.worker.ingest import active_keywords, ingest
 
 log = logging.getLogger(__name__)
@@ -86,8 +86,11 @@ async def main() -> None:
     init_db(engine)
     with SessionLocal() as session:
         downloader.reset_stuck(session)
+        source_tests.fail_interrupted(session)
     last_purge = float("-inf")
     async with httpx.AsyncClient(timeout=30) as http:
+        # Settings-page "Test" buttons run alongside polling, not behind it.
+        tests_task = asyncio.create_task(source_tests.run_forever(SessionLocal, settings.data_dir, http))  # noqa: F841
         while True:
             try:
                 with SessionLocal() as session:

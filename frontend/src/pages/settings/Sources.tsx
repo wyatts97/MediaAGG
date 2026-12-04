@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  addXAccount, listXAccounts, removeXAccount,
-  type SettingsMap, type SourceInfo, type SourcesResponse, type XAccount,
+  addXAccount, getSourceTest, listXAccounts, removeXAccount, startSourceTest,
+  type SettingsMap, type SourceInfo, type SourcesResponse, type SourceTestResult, type XAccount,
 } from "../../api";
 import { StatusDot } from "../../components/StatusDot";
 import {
@@ -118,6 +118,84 @@ function SourceCard({ name, info, settings, onSaved, children }: {
         <button className={btnCls} disabled={busy} onClick={() => void submit()}>Save {label}</button>
         <FlashMsg flash={flash} />
       </div>
+      <SourceTester name={name} label={label} />
+    </div>
+  );
+}
+
+const TEST_POLL_MS = 2000;
+const TEST_MAX_POLLS = 80; // ~160 s; the worker gives up after 120 s
+
+/** Runs one live search in the worker (nothing is added to the feed) and shows what came back. */
+function SourceTester({ name, label }: { name: string; label: string }) {
+  const [query, setQuery] = useState("");
+  const [test, setTest] = useState<SourceTestResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
+
+  async function run() {
+    setRunning(true); setError(null); setTest(null);
+    try {
+      let t = await startSourceTest(name, query.trim() || undefined);
+      if (!alive.current) return;
+      setTest(t);
+      for (let i = 0; t.status !== "done" && i < TEST_MAX_POLLS; i++) {
+        await new Promise((r) => setTimeout(r, TEST_POLL_MS));
+        if (!alive.current) return;
+        t = await getSourceTest(t.id);
+        if (!alive.current) return;
+        setTest(t);
+      }
+      if (t.status !== "done") setError("No answer from the worker. Is the worker container running?");
+    } catch (err) {
+      if (alive.current) setError(errText(err));
+    } finally {
+      if (alive.current) setRunning(false);
+    }
+  }
+
+  const r = test?.result;
+  return (
+    <div className="mt-3 border-t border-line pt-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <input aria-label={`${label} test query`} placeholder="Test query (default: your first keyword)"
+          value={query} onChange={(e) => setQuery(e.target.value)} className={`${inputCls} w-full max-w-xs`} />
+        <button className={btnCls} disabled={running} onClick={() => void run()}>
+          {running ? "Testing…" : `Test ${label}`}
+        </button>
+      </div>
+      <p className="mt-1 text-xs text-muted">Save credentials first. The test searches the last 7 days and adds nothing to the feed.</p>
+      {running && test && test.status !== "done" && (
+        <p className="mt-2 text-sm text-muted">
+          {test.status === "pending" ? "Waiting for the worker…" : "Searching…"} ({test.query})
+        </p>
+      )}
+      {error && <p className="mt-2 text-sm text-bad">✗ {error}</p>}
+      {test?.status === "done" && test.ok === false && (
+        <p className="mt-2 break-words text-sm text-bad">✗ {r?.error ?? "Failed"} <span className="text-muted">({test.query})</span></p>
+      )}
+      {test?.status === "done" && test.ok && (
+        <div className="mt-2 text-sm">
+          <p className={r?.count ? "text-ok" : "text-warn"}>
+            ✓ Working: {r?.count ?? 0} result{r?.count === 1 ? "" : "s"} for “{test.query}”
+            {r?.count === 0 && " (the search ran, but nothing matched in the last 7 days)"}
+          </p>
+          {r?.fallback && <p className="text-xs text-warn">Used the fallback method.</p>}
+          {r?.samples && r.samples.length > 0 && (
+            <ul className="mt-1 list-disc pl-5 text-xs">
+              {r.samples.map((s, i) => (
+                <li key={i} className="truncate">
+                  {s.url ? <a href={s.url} target="_blank" rel="noreferrer" className="hover:underline">{s.title || s.url}</a>
+                    : (s.title || "(untitled)")}
+                  <span className="text-muted"> · {s.media_type}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   );
 }

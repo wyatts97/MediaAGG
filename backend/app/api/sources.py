@@ -1,15 +1,17 @@
-from datetime import datetime, timezone
+import json
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app import settings_store
 from app.api import get_session, get_settings
 from app.api.auth import require_auth
 from app.config import Settings
-from app.models import SOURCES, Item, Keyword, SourceState
+from app.matching import parse_rule, search_query
+from app.models import SOURCES, Item, Keyword, SourceState, SourceTest
 from app.sources import x_accounts
 from app.worker import health
 from app.worker.quota import DAILY_LIMIT, projected_units
@@ -56,6 +58,52 @@ def list_sources(session: Session = Depends(get_session)):
             "limit": DAILY_LIMIT,
         },
     }
+
+
+class SourceTestIn(BaseModel):
+    query: str | None = None
+
+
+def _test_out(t: SourceTest) -> dict:
+    return {
+        "id": t.id,
+        "source": t.source,
+        "query": t.query,
+        "status": t.status,
+        "ok": t.ok,
+        "result": json.loads(t.result_json) if t.result_json else None,
+    }
+
+
+@router.post("/sources/{name}/test", status_code=202)
+def start_source_test(name: str, body: SourceTestIn | None = None,
+                      session: Session = Depends(get_session)):
+    """Queue a live search for the worker; results are not added to the feed."""
+    if name not in SOURCES:
+        raise HTTPException(status_code=404, detail="Unknown source")
+    query = (body.query if body else None) or ""
+    query = query.strip()
+    if not query:
+        kw = session.scalars(
+            select(Keyword).where(Keyword.deleted_at.is_(None)).order_by(Keyword.id)
+        ).first()
+        query = search_query(parse_rule(kw.text)) if kw else ""
+    query = query or "news"
+    # Keep the table small: drop finished tests older than a day.
+    cutoff = datetime.now(timezone.utc) - timedelta(days=1)
+    session.execute(delete(SourceTest).where(SourceTest.created_at < cutoff))
+    test = SourceTest(source=name, query=query, status="pending")
+    session.add(test)
+    session.commit()
+    return _test_out(test)
+
+
+@router.get("/sources/tests/{test_id}")
+def get_source_test(test_id: int, session: Session = Depends(get_session)):
+    test = session.get(SourceTest, test_id)
+    if test is None:
+        raise HTTPException(status_code=404, detail="Test not found")
+    return _test_out(test)
 
 
 class XAccountIn(BaseModel):
