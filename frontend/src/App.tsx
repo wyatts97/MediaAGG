@@ -10,6 +10,7 @@ import { TopBar } from "./components/TopBar";
 import { ToastContainer } from "./components/Toast";
 import { ShortcutsModal } from "./components/ShortcutsModal";
 import { Archive } from "./pages/Archive";
+import { Dashboard } from "./pages/Dashboard";
 import { Feed } from "./pages/Feed";
 import { Login } from "./pages/Login";
 import { Settings } from "./pages/Settings";
@@ -85,7 +86,8 @@ function Shell({ route, authed, onAuthed }: { route: string; authed: boolean | n
   // Re-read settings when returning to the feed so `feed.hide_seen` changes apply.
   // On failure fall back to defaults (hide_seen off) so the feed still renders.
   const onArchiveRoute = route.startsWith("archive");
-  const onFeedRoute = !route.startsWith("settings") && !onArchiveRoute;
+  const onDashboardRoute = route.startsWith("dashboard");
+  const onFeedRoute = !route.startsWith("settings") && !onArchiveRoute && !onDashboardRoute;
   useEffect(() => {
     if (onFeedRoute) getSettings().then(setSettings).catch(() => setSettings({}));
   }, [onFeedRoute]);
@@ -227,7 +229,7 @@ function Shell({ route, authed, onAuthed }: { route: string; authed: boolean | n
     <div className="flex h-screen bg-bg text-ink">
       <Rail route={route} />
       <div className="flex min-w-0 flex-1 flex-col pb-14 md:pb-0">
-        {!route.startsWith("settings") && <TopBar q={q} onSearch={setQ} onShortcuts={() => setShowShortcuts(true)} />}
+        {!route.startsWith("settings") && !onDashboardRoute && <TopBar q={q} onSearch={setQ} onShortcuts={() => setShowShortcuts(true)} />}
         {onFeedRoute && (
           <Sidebar
             sources={sources} keywords={keywords}
@@ -237,7 +239,9 @@ function Shell({ route, authed, onAuthed }: { route: string; authed: boolean | n
           />
         )}
         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto" tabIndex={-1}>
-          {onArchiveRoute ? (
+          {onDashboardRoute ? (
+            <Dashboard />
+          ) : onArchiveRoute ? (
             <Archive q={q} onPlay={setPlaying} />
           ) : !onFeedRoute ? (
             <Settings />

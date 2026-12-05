@@ -1,12 +1,13 @@
 const LINKS = [
   { href: "#/", route: "feed", icon: "◉", label: "Feed" },
+  { href: "#/dashboard", route: "dashboard", icon: "▦", label: "Dashboard" },
   { href: "#/archive", route: "archive", icon: "⤓", label: "Archive" },
   { href: "#/settings", route: "settings", icon: "⚙", label: "Settings" },
 ];
 
 /** Slim icon navigation: a left rail on desktop, a bottom bar on phones. */
 export function Rail({ route }: { route: string }) {
-  const active = (r: string) => (r === "feed" ? !/^(archive|settings)/.test(route) : route.startsWith(r));
+  const active = (r: string) => (r === "feed" ? !/^(dashboard|archive|settings)/.test(route) : route.startsWith(r));
   return (
     <nav aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-line bg-panel py-1.5
