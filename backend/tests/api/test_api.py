@@ -271,3 +271,15 @@ def test_settings_change_reschedules_that_source_now(authed, session):
     session.expire_all()
     assert session.get(SourceState, "tiktok").next_run_at is None
     assert session.get(SourceState, "reddit").next_run_at is not None  # untouched source keeps its backoff
+
+
+def test_delete_archive_removes_file_and_resets_item(authed, make_item, archive_dir):
+    f = archive_dir / "v.mp4"
+    f.write_bytes(b"x")
+    i = make_item(media_type="video", archive_status="done", archive_path=str(f))
+    assert authed.delete(f"/api/items/{i}/archive").status_code == 204
+    assert not f.exists()
+    assert authed.get(f"/media/{i}").status_code == 404
+    assert authed.delete(f"/api/items/{i}/archive").status_code == 409  # no longer archived
+    outside = make_item(media_type="video", archive_status="done", archive_path="/etc/passwd")
+    assert authed.delete(f"/api/items/{outside}/archive").status_code == 403

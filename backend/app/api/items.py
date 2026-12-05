@@ -6,8 +6,11 @@ from pydantic import BaseModel
 from sqlalchemy import and_, or_, select, text
 from sqlalchemy.orm import Session
 
-from app.api import get_session
+from pathlib import Path
+
+from app.api import get_session, get_settings
 from app.api.auth import require_auth
+from app.config import Settings
 from app.models import Item, ItemKeyword, Keyword
 
 router = APIRouter(dependencies=[Depends(require_auth)])
@@ -183,5 +186,29 @@ def archive_now(item_id: int, session: Session = Depends(get_session)):
     if item.archive_status in ("downloading", "done"):
         return
     item.archive_status = "queued"
+    item.archive_error = None
+    session.commit()
+
+
+@router.delete("/items/{item_id}/archive", status_code=204)
+def delete_archive(
+    item_id: int,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+):
+    """Delete the archived file and reset the item; it stays in the feed, unarchived."""
+    item = _get_item(session, item_id)
+    if item.archive_status != "done" or not item.archive_path:
+        raise HTTPException(status_code=409, detail="Item is not archived")
+    path = Path(item.archive_path).resolve()
+    if not path.is_relative_to(settings.archive_dir.resolve()):
+        raise HTTPException(status_code=403, detail="Forbidden")
+    try:
+        path.unlink(missing_ok=True)
+    except OSError as err:
+        raise HTTPException(status_code=500, detail=f"Could not delete file: {err.strerror}")
+    item.archive_status = "none"
+    item.archive_path = None
+    item.archived_at = None
     item.archive_error = None
     session.commit()

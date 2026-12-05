@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { archiveItem, getArchiveStatus, hideItem, listItems, markSeen, type Item } from "../api";
 import { ItemCard } from "../components/ItemCard";
-import { Masonry } from "../components/Masonry";
 
 interface Props {
   source: string | null;
@@ -106,19 +105,19 @@ export function Feed({ source, keywordId, q, hideSeen, onPlay, onCountsChanged }
   }, [pendingIds]);
 
   return (
-    <div className="p-3.5">
+    <div className="px-4 pb-4 pt-1">
       {error && (
         <div role="alert" className="mb-3 flex items-center justify-between rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-bad">
           {error}
           <button className="underline" onClick={() => void load(cursor, items.length === 0)}>Retry</button>
         </div>
       )}
-      <Masonry>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
         {items.map((item) => (
           <ItemCard key={item.id} item={item} onSeen={handleSeen} onHide={handleHide}
             onArchive={handleArchive} onPlay={onPlay} />
         ))}
-      </Masonry>
+      </div>
       {!loading && !error && items.length === 0 && (
         <p className="py-16 text-center text-muted">Nothing here yet. New matches show up as sources are polled.</p>
       )}

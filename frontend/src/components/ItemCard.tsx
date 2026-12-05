@@ -12,10 +12,8 @@ interface Props {
   onPlay: (item: Item) => void;
 }
 
-function aspect(item: Item): string {
-  if (item.width && item.height) return `${item.width} / ${item.height}`;
-  return item.source === "tiktok" ? "9 / 16" : "16 / 9";
-}
+// Even grid: every thumbnail is 16:9 (vertical videos are cropped here, shown whole in the player).
+const ASPECT = "16 / 9";
 
 const act = "rounded px-1.5 py-0.5 text-xs text-muted transition-colors hover:bg-line hover:text-ink";
 const badge = "rounded bg-ok/80 px-1.5 text-[10px] font-semibold text-black";
@@ -59,15 +57,15 @@ export function ItemCard({ item, onSeen, onHide, onArchive, onPlay }: Props) {
   return (
     <article
       ref={ref}
-      className={`mb-3.5 break-inside-avoid rounded-lg border border-line bg-panel p-2 transition-opacity ${
+      className={`flex min-w-0 flex-col transition-opacity ${
         item.seen ? "opacity-70 hover:opacity-100" : ""
       }`}
     >
       {hasMedia && (
         <div
           data-testid="media-box"
-          style={{ aspectRatio: aspect(item) }}
-          className="relative w-full overflow-hidden rounded-md bg-gradient-to-br from-[#2a3142] to-[#1b2030]"
+          style={{ aspectRatio: ASPECT }}
+          className="relative w-full overflow-hidden rounded-lg bg-gradient-to-br from-[#2a3142] to-[#1b2030]"
         >
           {item.thumbnail_url && (
             <img src={item.thumbnail_url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
@@ -91,7 +89,7 @@ export function ItemCard({ item, onSeen, onHide, onArchive, onPlay }: Props) {
       )}
       {!hasMedia && archived && <span className={`mb-1 inline-block ${badge}`}>ARCHIVED</span>}
       {item.title && (
-        <h3 className="mb-0.5 mt-2 break-words text-sm font-semibold leading-snug">
+        <h3 className="mb-0.5 mt-2 line-clamp-2 break-words text-sm font-semibold leading-snug">
           {segments.map((s, i) =>
             s.match ? (
               <mark key={i} className="rounded-sm bg-accent/20 px-0.5 text-white">{s.text}</mark>
@@ -106,7 +104,7 @@ export function ItemCard({ item, onSeen, onHide, onArchive, onPlay }: Props) {
         {item.author && <span className="truncate">{item.author}</span>}
         <span className="shrink-0">· {relativeTime(item.found_at)}</span>
       </div>
-      <div className="mt-1.5 flex flex-wrap gap-0.5 border-t border-line/60 pt-1.5">
+      <div className="mt-1 flex flex-wrap gap-0.5">
         {playable && <button className={act} onClick={play}>▶ Play</button>}
         {isVideo && !archived && (
           <button className={act} onClick={() => onArchive(item.id)} disabled={archiving}>

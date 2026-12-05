@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { listItems, type Item } from "../api";
+import { deleteArchive, listItems, type Item } from "../api";
 import { formatDuration, relativeTime } from "../lib/format";
 import { sourceMeta } from "../lib/sources";
 
@@ -29,7 +29,7 @@ export function Archive({ q, onPlay }: { q: string; onPlay: (item: Item) => void
   useEffect(() => { void load(null); }, [load]);
 
   return (
-    <div className="p-4">
+    <div className="px-4 pb-4 pt-1">
       <div className="mb-4 flex items-baseline gap-3">
         <h1 className="text-lg font-bold">Archive</h1>
         <span className="text-sm text-muted">
@@ -42,8 +42,11 @@ export function Archive({ q, onPlay }: { q: string; onPlay: (item: Item) => void
           Nothing archived yet. Turn on auto-archive in Settings or use “Archive now” on a video in the feed.
         </p>
       )}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3.5">
-        {items.map((item) => <ArchiveCard key={item.id} item={item} onPlay={onPlay} />)}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
+        {items.map((item) => (
+          <ArchiveCard key={item.id} item={item} onPlay={onPlay}
+            onDeleted={() => setItems((prev) => prev.filter((i) => i.id !== item.id))} />
+        ))}
       </div>
       {cursor && (
         <div className="mt-4 text-center">
@@ -57,12 +60,28 @@ export function Archive({ q, onPlay }: { q: string; onPlay: (item: Item) => void
   );
 }
 
-function ArchiveCard({ item, onPlay }: { item: Item; onPlay: (item: Item) => void }) {
+function ArchiveCard({ item, onPlay, onDeleted }: {
+  item: Item; onPlay: (item: Item) => void; onDeleted: () => void;
+}) {
   const meta = sourceMeta(item.source);
+  const [busy, setBusy] = useState(false);
+
+  async function remove() {
+    if (!window.confirm(`Delete "${item.title || "this video"}" from the archive? The file is removed from the server.`)) return;
+    setBusy(true);
+    try {
+      await deleteArchive(item.id);
+      onDeleted();
+    } catch (e) {
+      setBusy(false);
+      window.alert(e instanceof Error ? e.message : "Could not delete");
+    }
+  }
+
   return (
-    <article className="flex flex-col rounded-lg border border-line bg-panel p-2">
+    <article className="flex min-w-0 flex-col">
       <button onClick={() => onPlay(item)} aria-label={`Play ${item.title ?? "video"}`}
-        className="group relative aspect-video w-full overflow-hidden rounded-md bg-gradient-to-br from-[#2a3142] to-[#1b2030]">
+        className="group relative aspect-video w-full overflow-hidden rounded-lg bg-gradient-to-br from-[#2a3142] to-[#1b2030]">
         {item.thumbnail_url ? (
           <img src={item.thumbnail_url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
         ) : (
@@ -84,10 +103,13 @@ function ArchiveCard({ item, onPlay }: { item: Item; onPlay: (item: Item) => voi
         {item.author && <span className="truncate">{item.author}</span>}
         {item.archived_at && <span className="shrink-0">· saved {relativeTime(item.archived_at)}</span>}
       </div>
-      <div className="mt-auto flex flex-wrap gap-0.5 border-t border-line/60 pt-1.5">
+      <div className="mt-1 flex flex-wrap gap-0.5">
         <button className={act} onClick={() => onPlay(item)}>▶ Play</button>
         <a className={act} href={`${item.media_url}?download=1`} download>⤓ Download</a>
         {item.url && <a className={act} href={item.url} target="_blank" rel="noreferrer noopener">↗ Original</a>}
+        <button className={`${act} hover:!text-bad`} disabled={busy} onClick={() => void remove()}>
+          {busy ? "Deleting…" : "🗑 Delete"}
+        </button>
       </div>
     </article>
   );

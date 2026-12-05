@@ -4,6 +4,7 @@ import {
   type Item, type Keyword, type SettingsMap, type SourceInfo,
 } from "./api";
 import { Player } from "./components/Player";
+import { Rail } from "./components/Rail";
 import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
 import { Archive } from "./pages/Archive";
@@ -47,7 +48,6 @@ function Shell({ route, authed, onAuthed }: { route: string; authed: boolean | n
   const [source, setSource] = useState<string | null>(null);
   const [keywordId, setKeywordId] = useState<number | null>(null);
   const [q, setQ] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
   const [playing, setPlaying] = useState<Item | null>(null);
 
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -115,19 +115,19 @@ function Shell({ route, authed, onAuthed }: { route: string; authed: boolean | n
   }
 
   return (
-    <div className="flex h-screen flex-col bg-bg text-ink">
-      <TopBar q={q} onSearch={setQ} onMenu={() => setMenuOpen(true)} />
-      <div className="flex min-h-0 flex-1">
+    <div className="flex h-screen bg-bg text-ink">
+      <Rail route={route} />
+      <div className="flex min-w-0 flex-1 flex-col pb-14 md:pb-0">
+        {!route.startsWith("settings") && <TopBar q={q} onSearch={setQ} />}
         {onFeedRoute && (
           <Sidebar
             sources={sources} keywords={keywords}
             activeSource={source} activeKeyword={keywordId}
             onSelectSource={setSource} onSelectKeyword={setKeywordId}
             onAddKeyword={addKw}
-            open={menuOpen} onClose={() => setMenuOpen(false)}
           />
         )}
-        <main className="min-w-0 flex-1 overflow-y-auto">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           {onArchiveRoute ? (
             <Archive q={q} onPlay={setPlaying} />
           ) : !onFeedRoute ? (

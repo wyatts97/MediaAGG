@@ -28,15 +28,13 @@ test("ItemCard shows Archive now for video", () => {
 
 test("ItemCard uses aspect ratio from width/height", () => {
   renderCard({ width: 1080, height: 1920 });
-  expect(screen.getByTestId("media-box").getAttribute("style")).toMatch(/aspect-ratio:\s*1080\s*\/\s*1920/);
+  // Even grid: thumbnails are always 16:9, whatever the video's own shape.
+  expect(screen.getByTestId("media-box").getAttribute("style")).toMatch(/aspect-ratio:\s*16\s*\/\s*9/);
 });
 
-test("ItemCard defaults: 16/9, TikTok 9/16", () => {
-  const { unmount } = renderCard();
-  expect(screen.getByTestId("media-box").getAttribute("style")).toMatch(/aspect-ratio:\s*16\s*\/\s*9/);
-  unmount();
+test("ItemCard uses 16/9 for TikTok too (even grid)", () => {
   renderCard({ source: "tiktok" });
-  expect(screen.getByTestId("media-box").getAttribute("style")).toMatch(/aspect-ratio:\s*9\s*\/\s*16/);
+  expect(screen.getByTestId("media-box").getAttribute("style")).toMatch(/aspect-ratio:\s*16\s*\/\s*9/);
 });
 
 test("ItemCard shows ARCHIVED badge", () => {

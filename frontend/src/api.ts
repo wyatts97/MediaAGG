@@ -111,6 +111,8 @@ export function listItems(p: ListItemsParams = {}) {
 export const markSeen = (id: number) => request<void>("POST", `/api/items/${id}/seen`);
 export const hideItem = (id: number) => request<void>("POST", `/api/items/${id}/hide`);
 export const archiveItem = (id: number) => request<void>("POST", `/api/items/${id}/archive`);
+/** Delete the archived file; the item stays in the feed, unarchived. */
+export const deleteArchive = (id: number) => request<void>("DELETE", `/api/items/${id}/archive`);
 export interface ArchiveStatus { id: number; archive_status: string; archive_error: string | null; media_url: string | null }
 export const getArchiveStatus = (ids: number[]) =>
   request<ArchiveStatus[]>("GET", `/api/items/archive-status?ids=${ids.join(",")}`);
