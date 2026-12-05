@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  addXAccount, getSourceTest, listXAccounts, removeXAccount, startSourceTest,
+  addXAccount, getSourceTest, listXAccounts, removeXAccount, patchSettings, startSourceTest,
   type SettingsMap, type SourceInfo, type SourcesResponse, type SourceTestResult, type XAccount,
 } from "../../api";
 import { StatusDot } from "../../components/StatusDot";
-import {
-  BurnerWarning, FlashMsg, MASK, Section, btnCls, errText, inputCls, useSave, type Flash,
-} from "./common";
+import { BurnerWarning, MASK, Section, btnCls, errText, inputCls } from "./common";
+import { toast } from "../../components/Toast";
 
 interface CredField { key: string; label: string; secret: boolean; multiline?: boolean }
 const LABELS: Record<string, string> = {
@@ -68,9 +67,10 @@ function SourceCard({ name, info, settings, onSaved, children }: {
   const [drafts, setDrafts] = useState<Record<string, string>>(
     () => Object.fromEntries(fields.map((f) => [f.key, f.secret ? "" : String(settings[f.key] ?? "")])),
   );
-  const { save, flash, busy } = useSave(onSaved);
+  const [busy, setBusy] = useState(false);
 
   async function submit() {
+    setBusy(true);
     const patch: SettingsMap = {
       [`source_enabled.${name}`]: enabled,
       [`poll_interval_min.${name}`]: Number(interval),
@@ -79,8 +79,15 @@ function SourceCard({ name, info, settings, onSaved, children }: {
       const v = drafts[f.key];
       if (f.secret ? v !== "" : v !== String(settings[f.key] ?? "")) patch[f.key] = v;
     }
-    if (await save(patch)) {
+    try {
+      await patchSettings(patch);
+      onSaved({ ...settings, ...patch });
       setDrafts((d) => Object.fromEntries(fields.map((f) => [f.key, f.secret ? "" : d[f.key]])));
+      toast("ok", `${label} settings saved`);
+    } catch (e) {
+      toast("err", e instanceof Error ? e.message : "Failed to save");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -127,7 +134,6 @@ function SourceCard({ name, info, settings, onSaved, children }: {
       </dl>
       <div className="flex items-center gap-3">
         <button className={btnCls} disabled={busy} onClick={() => void submit()}>Save {label}</button>
-        <FlashMsg flash={flash} />
       </div>
       <SourceTester name={name} label={label} />
     </div>
@@ -223,7 +229,6 @@ function XAccounts() {
   const [username, setUsername] = useState("");
   const [authToken, setAuthToken] = useState("");
   const [ct0, setCt0] = useState("");
-  const [flash, setFlash] = useState<Flash>(null);
 
   useEffect(() => { listXAccounts().then(setAccounts).catch(() => {}); }, []);
 
@@ -236,18 +241,19 @@ function XAccounts() {
     try {
       await addXAccount(user, `auth_token=${auth}; ct0=${csrf}`);
       setUsername(""); setAuthToken(""); setCt0("");
-      setFlash({ kind: "ok", text: "Account added" });
       setAccounts(await listXAccounts());
+      toast("ok", "Account added");
     } catch (err) {
-      setFlash({ kind: "err", text: errText(err) });
+      toast("err", err instanceof Error ? err.message : "Failed to add account");
     }
   }
   async function remove(u: string) {
     try {
       await removeXAccount(u);
       setAccounts((a) => a.filter((x) => x.username !== u));
+      toast("ok", "Account removed");
     } catch (err) {
-      setFlash({ kind: "err", text: errText(err) });
+      toast("err", err instanceof Error ? err.message : "Failed to remove account");
     }
   }
 
@@ -285,10 +291,7 @@ function XAccounts() {
             placeholder="long hex value"
             onChange={(e) => setCt0(e.target.value)} className={`${inputCls} block w-full max-w-md font-mono`} />
         </div>
-        <div className="flex items-center gap-3">
-          <button type="submit" className={btnCls} disabled={!user || !auth || !csrf}>Add X account</button>
-          <FlashMsg flash={flash} />
-        </div>
+        <button type="submit" className={btnCls} disabled={!user || !auth || !csrf}>Add X account</button>
       </form>
     </div>
   );

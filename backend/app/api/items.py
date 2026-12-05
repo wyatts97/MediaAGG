@@ -77,6 +77,7 @@ def list_items(
     archived: bool = False,
     cursor: str | None = None,
     limit: int = Query(40, ge=1, le=100),
+    sort: str = Query("newest", pattern="^(newest|oldest|duration|relevance)$"),
     session: Session = Depends(get_session),
 ):
     if archived:
@@ -105,9 +106,19 @@ def list_items(
         stmt = stmt.where(
             or_(Item.found_at < c_ts, and_(Item.found_at == c_ts, Item.id < c_id))
         )
-    rows = list(
-        session.scalars(stmt.order_by(Item.found_at.desc(), Item.id.desc()).limit(limit + 1))
-    )
+
+    # Apply sorting
+    if sort == "oldest":
+        order = [Item.found_at.asc(), Item.id.asc()]
+    elif sort == "duration":
+        order = [Item.duration_s.desc().nullslast(), Item.found_at.desc(), Item.id.desc()]
+    elif sort == "relevance":
+        # For relevance, we'd need FTS rank; fallback to newest for now
+        order = [Item.found_at.desc(), Item.id.desc()]
+    else:  # newest (default)
+        order = [Item.found_at.desc(), Item.id.desc()]
+
+    rows = list(session.scalars(stmt.order_by(*order).limit(limit + 1)))
     page = rows[:limit]
     kw_by_item: dict[int, list[KeywordRef]] = {i.id: [] for i in page}
     if page:

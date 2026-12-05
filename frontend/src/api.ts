@@ -95,6 +95,7 @@ export interface ListItemsParams {
   archived?: boolean;
   cursor?: string | null;
   limit?: number;
+  sort?: "newest" | "oldest" | "duration" | "relevance";
 }
 export function listItems(p: ListItemsParams = {}) {
   const qs = new URLSearchParams();
@@ -105,6 +106,7 @@ export function listItems(p: ListItemsParams = {}) {
   if (p.archived) qs.set("archived", "1");
   if (p.cursor) qs.set("cursor", p.cursor);
   if (p.limit) qs.set("limit", String(p.limit));
+  if (p.sort) qs.set("sort", p.sort);
   const s = qs.toString();
   return request<ItemsPage>("GET", `/api/items${s ? `?${s}` : ""}`);
 }

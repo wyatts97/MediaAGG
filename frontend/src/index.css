@@ -11,3 +11,58 @@ body { font-family: Inter, system-ui, "Segoe UI", sans-serif; -webkit-font-smoot
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: #262b36; border-radius: 6px; }
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(100%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.animate-slide-in { animation: slide-in 0.2s ease-out; }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-fade-in { animation: fade-in 0.15s ease-out; }
+
+.skeleton { background: linear-gradient(90deg, #1a1f2b 25%, #262b36 50%, #1a1f2b 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* Light theme support */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f8f9fb;
+  --panel: #ffffff;
+  --line: #e1e4eb;
+  --ink: #1a1d23;
+  --muted: #6b7288;
+  --accent: #4a6fff;
+  --yt: #e03e3e;
+  --rd: #e8651a;
+  --bs: #2b8ae4;
+  --tt: #00d4c8;
+  --x: #1a1d23;
+  --ok: #2db55a;
+  --warn: #d4952a;
+  --bad: #e03e3e;
+}
+
+[data-theme="light"] { background: var(--bg); color: var(--ink); }
+[data-theme="light"] .bg-bg { background: var(--bg); }
+[data-theme="light"] .bg-panel { background: var(--panel); }
+[data-theme="light"] .border-line { border-color: var(--line); }
+[data-theme="light"] .text-ink { color: var(--ink); }
+[data-theme="light"] .text-muted { color: var(--muted); }
+[data-theme="light"] .text-accent { color: var(--accent); }
+[data-theme="light"] .bg-accent { background: var(--accent); }
+[data-theme="light"] .text-bg { color: var(--bg); }
+[data-theme="light"] .hover\:brightness-110:hover { filter: brightness(0.95); }
+[data-theme="light"] .hover\:bg-line:hover { background: var(--line); }
+[data-theme="light"] .focus\:ring-accent:focus { --tw-ring-color: var(--accent); }
+[data-theme="light"] .placeholder\:text-muted\/60::placeholder { color: color-mix(in srgb, var(--muted) 60%, transparent); }
+[data-theme="light"] .bg-opacity-70 { background-color: color-mix(in srgb, var(--ink) 70%, transparent); }
+[data-theme="light"] .bg-opacity-80 { background-color: color-mix(in srgb, var(--ok) 80%, transparent); }
+[data-theme="light"] .bg-black\/70 { background-color: color-mix(in srgb, var(--ink) 70%, transparent); }
+[data-theme="light"] .bg-black\/30 { background-color: color-mix(in srgb, var(--ink) 30%, transparent); }
+[data-theme="light"] .bg-black\/0 { background-color: transparent; }
+[data-theme="light"] .border-bad\/40 { border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+[data-theme="light"] .bg-bad\/10 { background-color: color-mix(in srgb, var(--bad) 10%, transparent); }

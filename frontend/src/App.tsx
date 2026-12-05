@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError, addKeyword, getSettings, getSources, listKeywords, onUnauthorized,
   type Item, type Keyword, type SettingsMap, type SourceInfo,
@@ -7,6 +7,8 @@ import { Player } from "./components/Player";
 import { Rail } from "./components/Rail";
 import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
+import { ToastContainer } from "./components/Toast";
+import { ShortcutsModal } from "./components/ShortcutsModal";
 import { Archive } from "./pages/Archive";
 import { Feed } from "./pages/Feed";
 import { Login } from "./pages/Login";
@@ -49,6 +51,8 @@ function Shell({ route, authed, onAuthed }: { route: string; authed: boolean | n
   const [keywordId, setKeywordId] = useState<number | null>(null);
   const [q, setQ] = useState("");
   const [playing, setPlaying] = useState<Item | null>(null);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const focusedCardRef = useRef<HTMLArticleElement | null>(null);
 
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -98,6 +102,112 @@ function Shell({ route, authed, onAuthed }: { route: string; authed: boolean | n
 
   const closePlayer = useCallback(() => setPlaying(null), []);
 
+  // Global keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't trigger shortcuts when typing in inputs
+      const target = e.target as HTMLElement;
+      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable) {
+        if (e.key !== "Escape") return;
+      }
+
+      switch (e.key) {
+        case "/":
+          e.preventDefault();
+          const searchInput = document.querySelector<HTMLInputElement>('input[type="search"]');
+          searchInput?.focus();
+          break;
+        case "?":
+          if (e.metaKey || e.ctrlKey) {
+            e.preventDefault();
+            setShowShortcuts(true);
+          }
+          break;
+        case "Escape":
+          if (playing) {
+            closePlayer();
+          } else if (showShortcuts) {
+            setShowShortcuts(false);
+          } else {
+            const searchInput = document.querySelector<HTMLInputElement>('input[type="search"]');
+            searchInput?.blur();
+          }
+          break;
+        case "j":
+        case "ArrowDown":
+          if (!playing && !showShortcuts && onFeedRoute) {
+            e.preventDefault();
+            focusNextCard(1);
+          }
+          break;
+        case "k":
+        case "ArrowUp":
+          if (!playing && !showShortcuts && onFeedRoute) {
+            e.preventDefault();
+            focusNextCard(-1);
+          }
+          break;
+        case "Enter":
+          if (focusedCardRef.current && !playing && !showShortcuts) {
+            const playBtn = focusedCardRef.current.querySelector<HTMLButtonElement>('[aria-label^="Play"]');
+            playBtn?.click();
+          }
+          break;
+        case "s":
+          if (focusedCardRef.current && !playing && !showShortcuts && !e.metaKey && !e.ctrlKey) {
+            e.preventDefault();
+            const seenBtn = focusedCardRef.current.querySelector<HTMLButtonElement>('[aria-label*="seen" i], button:has-text("Seen")');
+            // Find the "Mark seen" equivalent - it's the onSeen handler
+            const itemId = Number(focusedCardRef.current.dataset.itemId);
+            if (itemId) {
+              // Trigger the seen action via a custom event
+              focusedCardRef.current.dispatchEvent(new CustomEvent("mark-seen", { detail: { id: itemId } }));
+            }
+          }
+          break;
+        case "h":
+          if (focusedCardRef.current && !playing && !showShortcuts && !e.metaKey && !e.ctrlKey) {
+            e.preventDefault();
+            const itemId = Number(focusedCardRef.current.dataset.itemId);
+            if (itemId) {
+              focusedCardRef.current.dispatchEvent(new CustomEvent("hide-item", { detail: { id: itemId } }));
+            }
+          }
+          break;
+        case "a":
+          if (focusedCardRef.current && !playing && !showShortcuts && !e.metaKey && !e.ctrlKey) {
+            e.preventDefault();
+            const itemId = Number(focusedCardRef.current.dataset.itemId);
+            if (itemId) {
+              focusedCardRef.current.dispatchEvent(new CustomEvent("archive-item", { detail: { id: itemId } }));
+            }
+          }
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [playing, showShortcuts, onFeedRoute, closePlayer]);
+
+  function focusNextCard(direction: 1 | -1) {
+    const cards = Array.from(document.querySelectorAll<HTMLArticleElement>('main article[data-item-id]'));
+    if (!cards.length) return;
+
+    const currentIndex = focusedCardRef.current ? cards.indexOf(focusedCardRef.current) : -1;
+    let nextIndex = currentIndex + direction;
+
+    if (nextIndex < 0) nextIndex = cards.length - 1;
+    if (nextIndex >= cards.length) nextIndex = 0;
+
+    const nextCard = cards[nextIndex];
+    if (nextCard) {
+      nextCard.focus();
+      focusedCardRef.current = nextCard;
+      nextCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
   if (authed === null) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg p-4">
@@ -118,7 +228,7 @@ function Shell({ route, authed, onAuthed }: { route: string; authed: boolean | n
     <div className="flex h-screen bg-bg text-ink">
       <Rail route={route} />
       <div className="flex min-w-0 flex-1 flex-col pb-14 md:pb-0">
-        {!route.startsWith("settings") && <TopBar q={q} onSearch={setQ} />}
+        {!route.startsWith("settings") && <TopBar q={q} onSearch={setQ} onShortcuts={() => setShowShortcuts(true)} />}
         {onFeedRoute && (
           <Sidebar
             sources={sources} keywords={keywords}
@@ -127,7 +237,7 @@ function Shell({ route, authed, onAuthed }: { route: string; authed: boolean | n
             onAddKeyword={addKw}
           />
         )}
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto" tabIndex={-1}>
           {onArchiveRoute ? (
             <Archive q={q} onPlay={setPlaying} />
           ) : !onFeedRoute ? (
@@ -144,6 +254,8 @@ function Shell({ route, authed, onAuthed }: { route: string; authed: boolean | n
         </main>
       </div>
       {playing && <Player item={playing} onClose={closePlayer} />}
+      <ShortcutsModal isOpen={showShortcuts} onClose={() => setShowShortcuts(false)} />
+      <ToastContainer />
     </div>
   );
 }

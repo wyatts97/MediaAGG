@@ -10,6 +10,8 @@ interface Props {
   onHide: (id: number) => void;
   onArchive: (id: number) => void;
   onPlay: (item: Item) => void;
+  selected?: boolean;
+  onToggleSelect?: (id: number) => void;
 }
 
 // Even grid: every thumbnail is 16:9 (vertical videos are cropped here, shown whole in the player).
@@ -19,7 +21,7 @@ const act = "rounded px-1.5 py-0.5 text-xs text-muted transition-colors hover:bg
 const badge = "rounded bg-ok/80 px-1.5 text-[10px] font-semibold text-black";
 
 export function ItemCard({ item, onSeen, onHide, onArchive, onPlay }: Props) {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLArticleElement>(null);
   const meta = sourceMeta(item.source);
   const isVideo = item.media_type === "video";
   const hasMedia = item.media_type !== "text" && (!!item.thumbnail_url || isVideo);
@@ -49,6 +51,26 @@ export function ItemCard({ item, onSeen, onHide, onArchive, onPlay }: Props) {
     return () => io.disconnect();
   }, [item.id, item.seen, onSeen]);
 
+  // Handle keyboard shortcuts on focused card
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const handleMarkSeen = () => onSeen(item.id);
+    const handleHide = () => onHide(item.id);
+    const handleArchive = () => onArchive(item.id);
+
+    el.addEventListener("mark-seen", handleMarkSeen as EventListener);
+    el.addEventListener("hide-item", handleHide as EventListener);
+    el.addEventListener("archive-item", handleArchive as EventListener);
+
+    return () => {
+      el.removeEventListener("mark-seen", handleMarkSeen as EventListener);
+      el.removeEventListener("hide-item", handleHide as EventListener);
+      el.removeEventListener("archive-item", handleArchive as EventListener);
+    };
+  }, [item.id, onSeen, onHide, onArchive]);
+
   const segments = useMemo(
     () => highlightSegments(item.title ?? "", item.keywords.map((k) => k.text)),
     [item.title, item.keywords],
@@ -57,9 +79,15 @@ export function ItemCard({ item, onSeen, onHide, onArchive, onPlay }: Props) {
   return (
     <article
       ref={ref}
-      className={`flex min-w-0 flex-col transition-opacity ${
+      data-item-id={item.id}
+      tabIndex={0}
+      className={`flex min-w-0 flex-col transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
         item.seen ? "opacity-70 hover:opacity-100" : ""
       }`}
+      onKeyDown={(e) => {
+        // Prevent space from scrolling page when card is focused
+        if (e.key === " ") e.preventDefault();
+      }}
     >
       {hasMedia && (
         <div
@@ -105,6 +133,17 @@ export function ItemCard({ item, onSeen, onHide, onArchive, onPlay }: Props) {
         <span className="shrink-0">· {relativeTime(item.found_at)}</span>
       </div>
       <div className="mt-1 flex flex-wrap gap-0.5">
+        <button
+          className={act}
+          onClick={() => onToggleSelect?.(item.id)}
+          aria-label={`Select ${item.id}`}
+          style={{
+            opacity: selectedIds.has(item.id) ? 1 : 0.3,
+            pointerEvents: selectedIds.has(item.id) ? "auto" : "none",
+          }}
+        >
+          {selectedIds.has(item.id) ? "✓" : "☐"}
+        </button>
         {playable && <button className={act} onClick={play}>▶ Play</button>}
         {isVideo && !archived && (
           <button className={act} onClick={() => onArchive(item.id)} disabled={archiving}>

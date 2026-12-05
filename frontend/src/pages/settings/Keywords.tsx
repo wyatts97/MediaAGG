@@ -1,11 +1,16 @@
 import { useState } from "react";
 import { addKeyword, deleteKeyword, type Keyword } from "../../api";
-import { FlashMsg, Section, btnCls, errText, inputCls, type Flash } from "./common";
+import { Section, btnCls, inputCls } from "./common";
+import { toast } from "../../components/Toast";
 
-export function KeywordsSection({ initial }: { initial: Keyword[] }) {
+interface Props {
+  initial: Keyword[];
+  onSaved?: (patch: Record<string, unknown>) => void;
+}
+
+export function KeywordsSection({ initial, onSaved }: Props) {
   const [keywords, setKeywords] = useState(initial);
   const [text, setText] = useState("");
-  const [flash, setFlash] = useState<Flash>(null);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -14,18 +19,21 @@ export function KeywordsSection({ initial }: { initial: Keyword[] }) {
       const kw = await addKeyword(text.trim());
       setKeywords((k) => [...k, kw]);
       setText("");
-      setFlash(null);
+      onSaved?.({});
+      toast("ok", `Added keyword "${kw.text}"`);
     } catch (err) {
-      setFlash({ kind: "err", text: errText(err) });
+      toast("err", err instanceof Error ? err.message : "Could not add keyword");
     }
   }
   async function remove(id: number) {
     try {
+      const kw = keywords.find((k) => k.id === id);
       await deleteKeyword(id);
       setKeywords((k) => k.filter((x) => x.id !== id));
-      setFlash(null);
+      onSaved?.({});
+      toast("ok", kw ? `Removed keyword "${kw.text}"` : "Keyword removed");
     } catch (err) {
-      setFlash({ kind: "err", text: errText(err) });
+      toast("err", err instanceof Error ? err.message : "Could not remove keyword");
     }
   }
 
@@ -49,7 +57,6 @@ export function KeywordsSection({ initial }: { initial: Keyword[] }) {
       <p className="mt-2 text-xs text-muted">
         Rule syntax: <code>"exact phrase"</code>, <code>-exclude</code>, <code>#tag</code>
       </p>
-      <div className="mt-1"><FlashMsg flash={flash} /></div>
     </Section>
   );
 }

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { deleteArchive, listItems, type Item } from "../api";
 import { formatDuration, relativeTime } from "../lib/format";
 import { sourceMeta } from "../lib/sources";
+import { ArchiveSkeleton } from "../components/Skeleton";
+import { ConfirmModal } from "../components/ConfirmModal";
 
 const PAGE = 40;
 const act = "rounded px-2 py-1 text-xs text-muted transition-colors hover:bg-line hover:text-ink";
@@ -11,10 +13,13 @@ export function Archive({ q, onPlay }: { q: string; onPlay: (item: Item) => void
   const [items, setItems] = useState<Item[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [initialLoad, setInitialLoad] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ item: Item; onDeleted: () => void } | null>(null);
 
   const load = useCallback(async (after: string | null) => {
-    setLoading(true); setError(null);
+    if (after === null) setLoading(true);
+    setError(null);
     try {
       const page = await listItems({ archived: true, q, cursor: after, limit: PAGE });
       setItems((prev) => (after ? [...prev, ...page.items] : page.items));
@@ -23,10 +28,15 @@ export function Archive({ q, onPlay }: { q: string; onPlay: (item: Item) => void
       setError(e instanceof Error ? e.message : "Could not load the archive");
     } finally {
       setLoading(false);
+      setInitialLoad(false);
     }
   }, [q]);
 
   useEffect(() => { void load(null); }, [load]);
+
+  function confirmDelete(item: Item, onDeleted: () => void) {
+    setDeleteConfirm({ item, onDeleted });
+  }
 
   return (
     <div className="px-4 pb-4 pt-1">
@@ -37,46 +47,58 @@ export function Archive({ q, onPlay }: { q: string; onPlay: (item: Item) => void
         </span>
       </div>
       {error && <p className="mb-3 text-sm text-bad">{error}</p>}
-      {!loading && !error && items.length === 0 && (
-        <p className="text-sm text-muted">
-          Nothing archived yet. Turn on auto-archive in Settings or use “Archive now” on a video in the feed.
-        </p>
+      {initialLoad ? (
+        <ArchiveSkeleton />
+      ) : (
+        <>
+          {!error && items.length === 0 && (
+            <p className="text-sm text-muted">
+              Nothing archived yet. Turn on auto-archive in Settings or use “Archive now” on a video in the feed.
+            </p>
+          )}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
+            {items.map((item) => (
+              <ArchiveCard key={item.id} item={item} onPlay={onPlay}
+                onDeleted={() => setItems((prev) => prev.filter((i) => i.id !== item.id))}
+                onConfirmDelete={confirmDelete} />
+            ))}
+          </div>
+          {cursor && (
+            <div className="mt-4 text-center">
+              <button className="rounded-md border border-line px-4 py-1.5 text-sm hover:bg-line"
+                disabled={loading} onClick={() => void load(cursor)}>
+                {loading ? "Loading…" : "Load more"}
+              </button>
+            </div>
+          )}
+        </>
       )}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
-        {items.map((item) => (
-          <ArchiveCard key={item.id} item={item} onPlay={onPlay}
-            onDeleted={() => setItems((prev) => prev.filter((i) => i.id !== item.id))} />
-        ))}
-      </div>
-      {cursor && (
-        <div className="mt-4 text-center">
-          <button className="rounded-md border border-line px-4 py-1.5 text-sm hover:bg-line"
-            disabled={loading} onClick={() => void load(cursor)}>
-            {loading ? "Loading…" : "Load more"}
-          </button>
-        </div>
-      )}
+      <ConfirmModal
+        isOpen={!!deleteConfirm}
+        title="Delete from archive"
+        message={`Delete "${deleteConfirm?.item.title || "this video"}" from the archive? The file is removed from the server.`}
+        onConfirm={() => deleteConfirm && deleteConfirm.item && (async () => {
+          try {
+            await deleteArchive(deleteConfirm.item.id);
+            deleteConfirm.onDeleted();
+          } catch (e) {
+            window.alert(e instanceof Error ? e.message : "Could not delete");
+          } finally {
+            setDeleteConfirm(null);
+          }
+        })()}
+        onCancel={() => setDeleteConfirm(null)}
+        confirmText="Delete"
+        variant="danger"
+      />
     </div>
   );
 }
 
-function ArchiveCard({ item, onPlay, onDeleted }: {
-  item: Item; onPlay: (item: Item) => void; onDeleted: () => void;
+function ArchiveCard({ item, onPlay, onDeleted, onConfirmDelete }: {
+  item: Item; onPlay: (item: Item) => void; onDeleted: () => void; onConfirmDelete: (item: Item, onDeleted: () => void) => void;
 }) {
   const meta = sourceMeta(item.source);
-  const [busy, setBusy] = useState(false);
-
-  async function remove() {
-    if (!window.confirm(`Delete "${item.title || "this video"}" from the archive? The file is removed from the server.`)) return;
-    setBusy(true);
-    try {
-      await deleteArchive(item.id);
-      onDeleted();
-    } catch (e) {
-      setBusy(false);
-      window.alert(e instanceof Error ? e.message : "Could not delete");
-    }
-  }
 
   return (
     <article className="flex min-w-0 flex-col">
@@ -107,8 +129,8 @@ function ArchiveCard({ item, onPlay, onDeleted }: {
         <button className={act} onClick={() => onPlay(item)}>▶ Play</button>
         <a className={act} href={`${item.media_url}?download=1`} download>⤓ Download</a>
         {item.url && <a className={act} href={item.url} target="_blank" rel="noreferrer noopener">↗ Original</a>}
-        <button className={`${act} hover:!text-bad`} disabled={busy} onClick={() => void remove()}>
-          {busy ? "Deleting…" : "🗑 Delete"}
+        <button className={`${act} hover:!text-bad`} onClick={() => onConfirmDelete(item, onDeleted)}>
+          🗑 Delete
         </button>
       </div>
     </article>

@@ -1,15 +1,26 @@
 import { useState } from "react";
 import type { SettingsMap } from "../../api";
-import { FlashMsg, Section, inputCls, useSave } from "./common";
+import { Section, inputCls } from "./common";
+import { patchSettings } from "../../api";
+import { toast } from "../../components/Toast";
 
 const SOURCES = ["youtube", "reddit", "bluesky", "tiktok", "x"];
 const HEIGHTS = [480, 720, 1080, 1440, 2160];
 
 export function ArchiveSection({ settings, onSaved }: { settings: SettingsMap; onSaved: (s: SettingsMap) => void }) {
-  const { save, flash } = useSave(onSaved);
   const [cap, setCap] = useState(String(settings["archive.cap_gb"] ?? ""));
   const perSource = (settings["archive.sources"] ?? {}) as Record<string, boolean>;
   const whenFull = settings["archive.when_full"];
+
+  async function save(patch: SettingsMap) {
+    try {
+      await patchSettings(patch);
+      onSaved({ ...settings, ...patch });
+      toast("ok", "Archive settings saved");
+    } catch (e) {
+      toast("err", e instanceof Error ? e.message : "Failed to save");
+    }
+  }
 
   return (
     <Section title="Archive">
@@ -57,7 +68,6 @@ export function ArchiveSection({ settings, onSaved }: { settings: SettingsMap; o
         <label className="mr-2 text-muted" htmlFor="archive-folder">Folder</label>
         <input id="archive-folder" readOnly value="/archive" className={`${inputCls} w-40 text-muted`} />
       </div>
-      <FlashMsg flash={flash} />
     </Section>
   );
 }
