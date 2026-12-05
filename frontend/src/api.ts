@@ -123,6 +123,14 @@ export const listKeywords = () => request<Keyword[]>("GET", "/api/keywords");
 export const addKeyword = (text: string) => request<Keyword>("POST", "/api/keywords", { text });
 export const deleteKeyword = (id: number) => request<void>("DELETE", `/api/keywords/${id}`);
 
+export interface Stats {
+  total_items: number;
+  archived_items: number;
+  archived_bytes: number;
+  by_source: Record<string, number>;
+  by_day: Record<string, number>;
+}
+export const getStats = () => request<Stats>("GET", "/api/stats");
 export const getSources = () => request<SourcesResponse>("GET", "/api/sources");
 export const getSettings = () => request<SettingsMap>("GET", "/api/settings");
 export const patchSettings = (patch: SettingsMap) => request<SettingsMap>("PATCH", "/api/settings", patch);

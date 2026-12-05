@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getSources, getSettings, listItems, type SourceInfo } from "../api";
+import { getSources, getStats, type SourceInfo } from "../api";
 import { relativeTime } from "../lib/format";
 import { sourceMeta, SOURCE_ORDER } from "../lib/sources";
 import { Section } from "./settings/common";
@@ -23,39 +23,21 @@ export function Dashboard() {
     async function load() {
       try {
         setLoading(true);
-        const [sources, settingsRes, itemsPage] = await Promise.all([
-          getSources(),
-          getSettings(),
-          listItems({ limit: 5000 }),
-        ]);
-        void settingsRes;
-
-        const items = itemsPage.items;
-        const totalItems = items.length;
-        const archivedItems = items.filter((i) => i.archive_status === "done").length;
-        const archivedSizeGB = items
-          .filter((i) => i.archive_status === "done" && i.duration_s)
-          .reduce((sum, i) => sum + (i.duration_s || 0), 0) * 0.001;
+        const [sources, st] = await Promise.all([getSources(), getStats()]);
 
         const itemsBySource: Record<string, number> = {};
         SOURCE_ORDER.forEach((s) => { itemsBySource[s] = 0; });
-        items.forEach((i) => { itemsBySource[i.source] = (itemsBySource[i.source] || 0) + 1; });
+        Object.entries(st.by_source).forEach(([s, n]) => { itemsBySource[s] = n; });
 
-        const now = new Date();
+        // Server buckets by UTC date; build the same keys here.
         const itemsByDay: { date: string; count: number }[] = [];
         for (let d = 13; d >= 0; d--) {
-          const date = new Date(now);
-          date.setDate(date.getDate() - d);
-          date.setHours(0, 0, 0, 0);
-          const nextDate = new Date(date);
-          nextDate.setDate(nextDate.getDate() + 1);
-          const count = items.filter((i) => {
-            const found = new Date(i.found_at);
-            return found >= date && found < nextDate;
-          }).length;
-          itemsByDay.push({ date: date.toISOString().split("T")[0], count });
+          const date = new Date(Date.now() - d * 86400000).toISOString().slice(0, 10);
+          itemsByDay.push({ date, count: st.by_day[date] ?? 0 });
         }
-
+        const totalItems = st.total_items;
+        const archivedItems = st.archived_items;
+        const archivedSizeGB = st.archived_bytes / 1024 ** 3;
         setStats({
           totalItems,
           archivedItems,
@@ -87,7 +69,7 @@ export function Dashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard title="Total Items" value={stats?.totalItems ?? 0} icon="📦" />
         <StatCard title="Archived" value={stats?.archivedItems ?? 0} icon="💾" subtitle={`${((stats?.archivedItems ?? 0) / (stats?.totalItems || 1) * 100).toFixed(1)}%`} />
-        <StatCard title="Est. Storage" value={`${(stats?.archivedSizeGB ?? 0).toFixed(2)} GB`} icon="💿" />
+        <StatCard title="Archive Size" value={`${(stats?.archivedSizeGB ?? 0).toFixed(2)} GB`} icon="💿" />
         <StatCard
           title="YouTube Quota"
           value={`${(stats?.quotaUsage.projected ?? 0).toLocaleString()} / ${(stats?.quotaUsage.limit ?? 0).toLocaleString()}`}

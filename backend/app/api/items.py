@@ -1,9 +1,9 @@
 import base64
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import and_, or_, select, text
+from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from pathlib import Path
@@ -250,3 +250,41 @@ def delete_archive(
     item.archived_at = None
     item.archive_error = None
     session.commit()
+
+
+class StatsOut(BaseModel):
+    total_items: int
+    archived_items: int
+    archived_bytes: int
+    by_source: dict[str, int]
+    by_day: dict[str, int]  # UTC date "YYYY-MM-DD" -> items found, last 14 days
+
+
+@router.get("/stats", response_model=StatsOut)
+def stats(session: Session = Depends(get_session)):
+    """Counts for the dashboard, computed in the database (the item list is paged)."""
+    visible = Item.hidden.is_(False)
+    total = session.scalar(select(func.count()).select_from(Item).where(visible)) or 0
+    by_source = {
+        src: n for src, n in session.execute(
+            select(Item.source, func.count()).where(visible).group_by(Item.source)
+        )
+    }
+    paths = session.scalars(select(Item.archive_path).where(Item.archive_status == "done")).all()
+    size = 0
+    for p in paths:
+        try:
+            size += Path(p).stat().st_size if p else 0
+        except OSError:
+            pass
+    since = (datetime.now(timezone.utc) - timedelta(days=14)).replace(tzinfo=None)
+    day = func.date(Item.found_at)
+    by_day = {
+        str(d): n for d, n in session.execute(
+            select(day, func.count()).where(visible, Item.found_at >= since).group_by(day)
+        ) if d
+    }
+    return StatsOut(
+        total_items=total, archived_items=len(paths), archived_bytes=size,
+        by_source=by_source, by_day=by_day,
+    )
