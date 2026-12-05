@@ -242,7 +242,7 @@ export function Feed({ source, keywordId, q, hideSeen, onPlay, onCountsChanged }
             </div>
           )}
 
-          <div className={gridClass}>
+          <div className={`grid ${gridClass}`}>
             {items.map((item) => (
               <ItemCard
                 key={item.id}
