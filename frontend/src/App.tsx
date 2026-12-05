@@ -52,7 +52,7 @@ function Shell({ route, authed, onAuthed }: { route: string; authed: boolean | n
   const [q, setQ] = useState("");
   const [playing, setPlaying] = useState<Item | null>(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
-  const focusedCardRef = useRef<HTMLArticleElement | null>(null);
+  const focusedCardRef = useRef<HTMLElement | null>(null);
 
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -156,7 +156,6 @@ function Shell({ route, authed, onAuthed }: { route: string; authed: boolean | n
         case "s":
           if (focusedCardRef.current && !playing && !showShortcuts && !e.metaKey && !e.ctrlKey) {
             e.preventDefault();
-            const seenBtn = focusedCardRef.current.querySelector<HTMLButtonElement>('[aria-label*="seen" i], button:has-text("Seen")');
             // Find the "Mark seen" equivalent - it's the onSeen handler
             const itemId = Number(focusedCardRef.current.dataset.itemId);
             if (itemId) {
@@ -191,7 +190,7 @@ function Shell({ route, authed, onAuthed }: { route: string; authed: boolean | n
   }, [playing, showShortcuts, onFeedRoute, closePlayer]);
 
   function focusNextCard(direction: 1 | -1) {
-    const cards = Array.from(document.querySelectorAll<HTMLArticleElement>('main article[data-item-id]'));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('main article[data-item-id]'));
     if (!cards.length) return;
 
     const currentIndex = focusedCardRef.current ? cards.indexOf(focusedCardRef.current) : -1;

@@ -20,8 +20,8 @@ const ASPECT = "16 / 9";
 const act = "rounded px-1.5 py-0.5 text-xs text-muted transition-colors hover:bg-line hover:text-ink";
 const badge = "rounded bg-ok/80 px-1.5 text-[10px] font-semibold text-black";
 
-export function ItemCard({ item, onSeen, onHide, onArchive, onPlay }: Props) {
-  const ref = useRef<HTMLArticleElement>(null);
+export function ItemCard({ item, onSeen, onHide, onArchive, onPlay, selected = false, onToggleSelect }: Props) {
+  const ref = useRef<HTMLElement>(null);
   const meta = sourceMeta(item.source);
   const isVideo = item.media_type === "video";
   const hasMedia = item.media_type !== "text" && (!!item.thumbnail_url || isVideo);
@@ -133,17 +133,16 @@ export function ItemCard({ item, onSeen, onHide, onArchive, onPlay }: Props) {
         <span className="shrink-0">· {relativeTime(item.found_at)}</span>
       </div>
       <div className="mt-1 flex flex-wrap gap-0.5">
-        <button
-          className={act}
-          onClick={() => onToggleSelect?.(item.id)}
-          aria-label={`Select ${item.id}`}
-          style={{
-            opacity: selectedIds.has(item.id) ? 1 : 0.3,
-            pointerEvents: selectedIds.has(item.id) ? "auto" : "none",
-          }}
-        >
-          {selectedIds.has(item.id) ? "✓" : "☐"}
-        </button>
+        {onToggleSelect && (
+          <button
+            className={`${act} ${selected ? "!text-accent" : "opacity-40 hover:opacity-100"}`}
+            onClick={() => onToggleSelect(item.id)}
+            aria-label={selected ? "Deselect item" : "Select item"}
+            aria-pressed={selected}
+          >
+            {selected ? "✓" : "☐"}
+          </button>
+        )}
         {playable && <button className={act} onClick={play}>▶ Play</button>}
         {isVideo && !archived && (
           <button className={act} onClick={() => onArchive(item.id)} disabled={archiving}>

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { getSources, getSettings, listItems, type Item, type SettingsMap, type SourceInfo, type SourcesResponse } from "../api";
-import { formatDuration, relativeTime } from "../lib/format";
+import { getSources, getSettings, listItems, type SourceInfo } from "../api";
+import { relativeTime } from "../lib/format";
 import { sourceMeta, SOURCE_ORDER } from "../lib/sources";
-import { Section, inputCls } from "./settings/common";
+import { Section } from "./settings/common";
 
 interface Stats {
   totalItems: number;
@@ -18,7 +18,6 @@ export function Dashboard() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [settings, setSettings] = useState<SettingsMap | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -29,7 +28,7 @@ export function Dashboard() {
           getSettings(),
           listItems({ limit: 5000 }),
         ]);
-        setSettings(settingsRes);
+        void settingsRes;
 
         const items = itemsPage.items;
         const totalItems = items.length;
@@ -94,7 +93,7 @@ export function Dashboard() {
           value={`${(stats?.quotaUsage.projected ?? 0).toLocaleString()} / ${(stats?.quotaUsage.limit ?? 0).toLocaleString()}`}
           icon="▶"
           subtitle={`${((stats?.quotaUsage.projected ?? 0) / (stats?.quotaUsage.limit || 1) * 100).toFixed(1)}% used`}
-          warn={stats && stats.quotaUsage.projected > stats.quotaUsage.limit * 0.8}
+          warn={!!stats && stats.quotaUsage.projected > stats.quotaUsage.limit * 0.8}
         />
       </div>
       <Section title="Source Health">
@@ -159,7 +158,7 @@ export function Dashboard() {
       </Section>
       <Section title="Items Found (Last 14 Days)">
         <div className="h-48 flex items-end gap-2">
-          {stats?.itemsByDay.map((day, i) => {
+          {stats?.itemsByDay.map((day) => {
             const maxCount = Math.max(...stats.itemsByDay.map((d) => d.count), 1);
             const height = Math.max((day.count / maxCount) * 100, day.count > 0 ? 8 : 0);
             return (

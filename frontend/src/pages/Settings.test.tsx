@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Settings } from "./Settings";
+import { ToastContainer } from "../components/Toast";
 import * as api from "../api";
 
 const SRC = ["youtube", "reddit", "bluesky", "tiktok", "x"];
@@ -84,7 +85,7 @@ test("archive toggles patch archive.sources", async () => {
 test("shows backend 400 detail on save error", async () => {
   const patch = setup();
   patch.mockRejectedValue(new api.ApiError(400, "Unknown or protected setting: nope"));
-  render(<Settings />);
+  render(<><Settings /><ToastContainer /></>);
   fireEvent.click(await screen.findByRole("button", { name: "Save YouTube" }));
   expect(await screen.findByText("Unknown or protected setting: nope")).toBeInTheDocument();
 });
@@ -92,7 +93,7 @@ test("shows backend 400 detail on save error", async () => {
 test("password change shows 401 inline and enforces min length", async () => {
   setup();
   const spy = vi.spyOn(api, "changePassword").mockRejectedValue(new api.ApiError(401, "Current password is incorrect"));
-  render(<Settings />);
+  render(<><Settings /><ToastContainer /></>);
   fireEvent.change(await screen.findByLabelText("Current password"), { target: { value: "oldpass" } });
   fireEvent.change(screen.getByLabelText("New password"), { target: { value: "short" } });
   fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: "short" } });

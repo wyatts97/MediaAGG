@@ -283,3 +283,26 @@ def test_delete_archive_removes_file_and_resets_item(authed, make_item, archive_
     assert authed.delete(f"/api/items/{i}/archive").status_code == 409  # no longer archived
     outside = make_item(media_type="video", archive_status="done", archive_path="/etc/passwd")
     assert authed.delete(f"/api/items/{outside}/archive").status_code == 403
+
+
+import pytest as _pytest
+
+
+@_pytest.mark.parametrize("sort", ["newest", "oldest", "duration"])
+def test_items_pagination_follows_sort(authed, make_item, sort):
+    ids = [make_item(duration_s=d) for d in (30, None, 90, 30, 10)]
+    seen, cursor = [], None
+    for _ in range(10):
+        url = f"/api/items?sort={sort}&limit=2" + (f"&cursor={cursor}" if cursor else "")
+        body = authed.get(url).json()
+        seen += [i["id"] for i in body["items"]]
+        cursor = body["next_cursor"]
+        if not cursor:
+            break
+    assert sorted(seen) == sorted(ids) and len(seen) == len(ids)  # each item exactly once
+    if sort == "oldest":
+        assert seen == ids
+    elif sort == "newest":
+        assert seen == ids[::-1]
+    else:  # longest first, missing durations last, ties newest first
+        assert seen == [ids[2], ids[3], ids[0], ids[4], ids[1]]

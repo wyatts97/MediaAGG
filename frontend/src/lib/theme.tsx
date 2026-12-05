@@ -1,4 +1,11 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+
+/** null where matchMedia is missing (old browsers, test environments). */
+function darkQuery(): MediaQueryList | null {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia("(prefers-color-scheme: dark)")
+    : null;
+}
 
 export type Theme = "dark" | "light" | "system";
 
@@ -13,7 +20,8 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window === "undefined") return "system";
-    return (localStorage.getItem("theme") as Theme) ?? "system";
+    const saved = localStorage.getItem("theme");
+    return saved === "dark" || saved === "light" || saved === "system" ? saved : "system";
   });
   const [resolvedTheme, setResolvedTheme] = useState<"dark" | "light">("dark");
 
@@ -22,7 +30,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     let resolved: "dark" | "light";
 
     if (theme === "system") {
-      resolved = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      resolved = darkQuery()?.matches === false ? "light" : "dark";
     } else {
       resolved = theme;
     }
@@ -34,7 +42,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (theme !== "system") return;
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const mediaQuery = darkQuery();
+    if (!mediaQuery) return;
     const handleChange = (e: MediaQueryListEvent) => {
       const resolved = e.matches ? "dark" : "light";
       setResolvedTheme(resolved);

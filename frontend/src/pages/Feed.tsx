@@ -34,8 +34,15 @@ export function Feed({ source, keywordId, q, hideSeen, onPlay, onCountsChanged }
   const [loading, setLoading] = useState(true);
   const [initialLoad, setInitialLoad] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [sort, setSort] = useState<SortOption>(() => (localStorage.getItem("feed.sort") as SortOption) ?? "newest");
-  const [density, setDensity] = useState<DensityOption>(() => (localStorage.getItem("feed.density") as DensityOption) ?? "comfortable");
+  // A stale or hand-edited stored value would be sent to the API and refused, so validate it.
+  const [sort, setSort] = useState<SortOption>(() => {
+    const v = localStorage.getItem("feed.sort");
+    return SORT_OPTIONS.some((o) => o.value === v) ? (v as SortOption) : "newest";
+  });
+  const [density, setDensity] = useState<DensityOption>(() => {
+    const v = localStorage.getItem("feed.density");
+    return v && v in DENSITY_CLASSES ? (v as DensityOption) : "comfortable";
+  });
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const generation = useRef(0);
   const inFlight = useRef(false);
@@ -66,7 +73,8 @@ export function Feed({ source, keywordId, q, hideSeen, onPlay, onCountsChanged }
     [source, keywordId, q, hideSeen, sort],
   );
 
-  useEffect(() => { setItems([]); setCursor(null); void load(null, true); }, [load]);
+  // New filter/sort: start over (and drop a selection the user can no longer see).
+  useEffect(() => { setItems([]); setCursor(null); setSelectedIds(new Set()); void load(null, true); }, [load]);
   useEffect(() => {
     const el = sentinel.current;
     if (!el || typeof IntersectionObserver === "undefined" || !cursor) return;
@@ -89,38 +97,71 @@ export function Feed({ source, keywordId, q, hideSeen, onPlay, onCountsChanged }
     });
   }, []);
 
-  const handleBulkArchive = useCallback(async () => {
-    if (!selectedIds.size) return;
-    const ids = Array.from(selectedIds);
-    setItems((prev) => prev.map((i) => ({ ...i, archive_status: "queued" })));
-    await Promise.all(ids.map((id) => archiveItem(id)));
-    toast("ok", `${ids.length} items archived`);
+  // Bulk actions: update only the selected cards, report partial failures, and
+  // keep the list in place (no reload, which would drop already-loaded pages).
+  const runBulk = useCallback(async (
+    verb: string,
+    ids: number[],
+    call: (id: number) => Promise<unknown>,
+  ) => {
+    const results = await Promise.allSettled(ids.map((id) => call(id)));
+    const failed = results.filter((r) => r.status === "rejected").length;
+    const done = ids.length - failed;
+    if (failed) toast("err", `${done} ${verb}, ${failed} failed`);
+    else toast("ok", `${done} item${done === 1 ? "" : "s"} ${verb}`);
     setSelectedIds(new Set());
-    void load(cursor, true);
-  }, [selectedIds, cursor]);
+    onCountsChanged?.();
+    return results;
+  }, [onCountsChanged]);
+
+  const handleBulkArchive = useCallback(async () => {
+    // Only videos can be archived; others would be refused by the server.
+    const ids = items.filter((i) => selectedIds.has(i.id) && i.media_type === "video"
+      && i.archive_status !== "done").map((i) => i.id);
+    if (!ids.length) { toast("err", "No unarchived videos selected"); return; }
+    const sel = new Set(ids);
+    setItems((prev) => prev.map((i) => (sel.has(i.id) ? { ...i, archive_status: "queued" } : i)));
+    const results = await runBulk("queued for archive", ids, archiveItem);
+    const failedIds = new Set(ids.filter((_, n) => results[n].status === "rejected"));
+    if (failedIds.size) {
+      setItems((prev) => prev.map((i) => (failedIds.has(i.id) ? { ...i, archive_status: "none" } : i)));
+    }
+  }, [items, selectedIds, runBulk]);
 
   const handleBulkHide = useCallback(async () => {
-    if (!selectedIds.size) return;
     const ids = Array.from(selectedIds);
-    setItems((prev) => prev.filter((i) => !ids.includes(i.id)));
-    await Promise.all(ids.map((id) => hideItem(id)));
-    toast("ok", `${ids.length} items hidden`);
-    setSelectedIds(new Set());
-    void load(cursor, true);
-  }, [selectedIds, cursor]);
+    if (!ids.length) return;
+    setItems((prev) => prev.filter((i) => !selectedIds.has(i.id)));
+    await runBulk("hidden", ids, hideItem);
+  }, [selectedIds, runBulk]);
 
   const handleBulkMarkSeen = useCallback(async () => {
-    if (!selectedIds.size) return;
     const ids = Array.from(selectedIds);
-    setItems((prev) => prev.map((i) => ({ ...i, seen: true })));
-    await Promise.all(ids.map((id) => markSeen(id)));
-    toast("ok", `${ids.length} items marked as seen`);
-    setSelectedIds(new Set());
-    void load(cursor, true);
-  }, [selectedIds, cursor]);
+    if (!ids.length) return;
+    setItems((prev) => prev.map((i) => (selectedIds.has(i.id) ? { ...i, seen: true } : i)));
+    await runBulk("marked as seen", ids, markSeen);
+  }, [selectedIds, runBulk]);
 
   const pendingIds = items.filter((i) => i.archive_status === "queued" || i.archive_status === "downloading").map((i) => i.id).join(",");
-  useEffect(() => { if (!pendingIds) return; const ids = pendingIds.split(",").map(Number); const t = setInterval(() => getArchiveStatus(ids).then((r) => { const m = new Map(r.map((x) => [x.id, x])); setItems((p) => p.map((i) => { const x = m.get(i.id); return x && x.archive_status !== i.archive_status ? { ...i, archive_status: x.archive_status, archive_error: x.archive_error, media_url: x.media_url } : i; })); }).catch(() => {}); }, 5000); return () => clearInterval(t); }, [pendingIds]);
+  // Follow queued/downloading archives until they finish.
+  useEffect(() => {
+    if (!pendingIds) return;
+    const ids = pendingIds.split(",").map(Number);
+    const t = setInterval(() => {
+      getArchiveStatus(ids)
+        .then((r) => {
+          const m = new Map(r.map((x) => [x.id, x]));
+          setItems((p) => p.map((i) => {
+            const x = m.get(i.id);
+            return x && x.archive_status !== i.archive_status
+              ? { ...i, archive_status: x.archive_status, archive_error: x.archive_error, media_url: x.media_url }
+              : i;
+          }));
+        })
+        .catch(() => {});
+    }, 5000);
+    return () => clearInterval(t);
+  }, [pendingIds]);
 
   const gridClass = DENSITY_CLASSES[density];
 
@@ -219,7 +260,7 @@ export function Feed({ source, keywordId, q, hideSeen, onPlay, onCountsChanged }
             <div className="py-16 text-center">
               <p className="text-muted mb-2">Nothing here yet.</p>
               <p className="text-xs text-muted">New matches show up as sources are polled.</p>
-              <p className="text-xs text-muted mt-1">Try adding a keyword in the sidebar →</p>
+              <p className="text-xs text-muted mt-1">Try adding a keyword with “+ add keyword” above.</p>
             </div>
           )}
           {loading && !initialLoad && <p className="py-6 text-center text-sm text-muted">Loading more…</p>}

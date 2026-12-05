@@ -16,12 +16,12 @@ function notify() {
 }
 
 export function useToasts() {
-  const [, forceUpdate] = useState(0);
+  const [list, setList] = useState<Toast[]>(toasts);
   useEffect(() => {
-    listeners.add(forceUpdate);
-    return () => listeners.delete(forceUpdate);
+    listeners.add(setList);
+    return () => { listeners.delete(setList); };
   }, []);
-  return toasts;
+  return list;
 }
 
 export function toast(kind: Toast["kind"], text: string, ms = 4000) {

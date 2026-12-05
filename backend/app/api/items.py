@@ -64,6 +64,20 @@ def _decode_cursor(cursor: str) -> tuple[datetime, int]:
         raise HTTPException(status_code=400, detail="Invalid cursor")
 
 
+def _encode_offset(offset: int) -> str:
+    return base64.urlsafe_b64encode(f"off|{offset}".encode()).decode()
+
+
+def _decode_offset(cursor: str) -> int:
+    try:
+        tag, _, n = base64.urlsafe_b64decode(cursor.encode()).decode().partition("|")
+        if tag != "off" or int(n) < 0:
+            raise ValueError
+        return int(n)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid cursor")
+
+
 def _fts_query(q: str) -> str:
     return " ".join('"' + tok.replace('"', '""') + '"' for tok in q.split())
 
@@ -101,11 +115,22 @@ def list_items(
                 )
             )
         )
+    # The cursor must follow the sort order: keyset on (found_at, id) in the sort's
+    # direction for the time sorts, a plain offset for duration (not unique or monotonic).
+    offset = 0
     if cursor:
-        c_ts, c_id = _decode_cursor(cursor)
-        stmt = stmt.where(
-            or_(Item.found_at < c_ts, and_(Item.found_at == c_ts, Item.id < c_id))
-        )
+        if sort == "duration":
+            offset = _decode_offset(cursor)
+        else:
+            c_ts, c_id = _decode_cursor(cursor)
+            if sort == "oldest":
+                stmt = stmt.where(
+                    or_(Item.found_at > c_ts, and_(Item.found_at == c_ts, Item.id > c_id))
+                )
+            else:
+                stmt = stmt.where(
+                    or_(Item.found_at < c_ts, and_(Item.found_at == c_ts, Item.id < c_id))
+                )
 
     # Apply sorting
     if sort == "oldest":
@@ -118,7 +143,7 @@ def list_items(
     else:  # newest (default)
         order = [Item.found_at.desc(), Item.id.desc()]
 
-    rows = list(session.scalars(stmt.order_by(*order).limit(limit + 1)))
+    rows = list(session.scalars(stmt.order_by(*order).offset(offset).limit(limit + 1)))
     page = rows[:limit]
     kw_by_item: dict[int, list[KeywordRef]] = {i.id: [] for i in page}
     if page:
@@ -138,7 +163,9 @@ def list_items(
         )
         for i in page
     ]
-    next_cursor = _encode_cursor(page[-1]) if len(rows) > limit else None
+    next_cursor = None
+    if len(rows) > limit:
+        next_cursor = _encode_offset(offset + limit) if sort == "duration" else _encode_cursor(page[-1])
     return ItemsPage(items=items, next_cursor=next_cursor)
 
 

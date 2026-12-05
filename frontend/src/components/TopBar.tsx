@@ -23,7 +23,7 @@ const THEME_ICONS: Record<string, string> = {
 
 export function TopBar({ q, onSearch, onShortcuts }: Props) {
   const [draft, setDraft] = useState(q);
-  const { theme, resolvedTheme, setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
 
   // Debounce: push the draft up as `q` 300 ms after the last keystroke.
   useEffect(() => {

@@ -22,7 +22,6 @@ export function ConfirmModal({
   cancelText = "Cancel",
   variant = "danger",
 }: ConfirmModalProps) {
-  const overlayRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
 
